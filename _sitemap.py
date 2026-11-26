@@ -1,5 +1,5 @@
 import glob,os,re,datetime
-R='/home/claude/hotel-bilzen';B='https://hotel-bilzen.vercel.app'
+R='/home/claude/hotel-bilzen';B='https://www.villa-amano.be'
 skip=('/ops/','/portaal/','/_template','/ontbijt.html','/qr/','/vid/')
 urls=[]
 for p in sorted(glob.glob(R+'/**/*.html',recursive=True)):

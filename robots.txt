@@ -7,4 +7,4 @@ Disallow: /ops
 Disallow: /admin
 Disallow: /portaal
 
-Sitemap: https://hotel-bilzen.vercel.app/sitemap.xml
+Sitemap: https://www.villa-amano.be/sitemap.xml
