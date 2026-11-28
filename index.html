@@ -1491,7 +1491,7 @@ function route(){
     rp.querySelectorAll('.gal figure').forEach(f=>f.onclick=()=>{lb.querySelector('img').src=IMG(f.dataset.src);lb.classList.add('open')});
     document.title=r.name+' · Kamer bij Villa Amano, Bilzen-Hoeselt';(document.querySelector('meta[name=description]')||{}).content=`${r.name} – ${r.d} Vanaf € ${r.p} per nacht in boutique hotel Villa Amano, Bilzen-Hoeselt.`;if(AMB.on)AMB.play(r.id);const rv=rp.querySelector('.rvid');if(rv){rv.muted=true;const pr=rv.play();pr&&pr.catch&&pr.catch(()=>{});addEventListener('touchstart',()=>{rv.paused&&rv.play().catch(()=>{})},{once:true,passive:true})}scrollTo(0,0);reveal(rp);
   }else{
-    const was=home.hidden;home.hidden=false;rp.hidden=true;rp.innerHTML='';document.title='Villa Amano · Boutique Hotel Bilzen-Hoeselt';(document.querySelector('meta[name=description]')||{}).content='Villa Amano – boutique hotel in Bilzen-Hoeselt met vijf edelsteenkamers, wellness, ontbijt en Pottery House keramiekatelier (open tot 22:00). Rest · Create · Be.';
+    const was=home.hidden;home.hidden=false;rp.hidden=true;rp.innerHTML='';document.title='Boutique hotel in Bilzen met privé wellness · Villa Amano';(document.querySelector('meta[name=description]')||{}).content='Boutique hotel in Bilzen-Hoeselt (Limburg): vijf edelsteenkamers vanaf € 225, privé sauna en stoombad, ontbijt op het terras en een keramiekatelier tot 22:00.';
     const el=h&&document.getElementById(h);
     if(was){if(el)requestAnimationFrame(()=>{jump(h);cfRooms.layout();cfActs.layout()});else scrollTo(0,0)}
     else if(h&&MQM.matches&&ACT_CF.some(a=>a.k===h))jump(h,true);
