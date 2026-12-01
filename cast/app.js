@@ -145,7 +145,7 @@
   };
   VIEWS.apps = function () {
     var A = S.d.apps || [];
-    return header(t('allApps')) + '<div class="bd"><div class="grid">' + A.map(function (a) { return appTile(a, 'all-'); }).join('') + '</div></div>' + (PLATFORM === 'web' ? '<p class="note" style="margin-top:2rem">' + esc(t('appsNote')) + '</p>' : '');
+    return header(t('allApps')) + '<div class="bd"><div class="grid">' + A.map(function (a) { return appTile(a, 'all-'); }).join('') + '</div></div>' ;
   };
   VIEWS.apps.focus = function () { var A = S.d.apps || []; return A[0] ? 'all-' + A[0].id : 'back'; };
 
@@ -355,8 +355,9 @@
   function openApp(id) {
     var a = (S.d.apps || []).filter(function (x) { return x.id === id; })[0]; if (!a) return;
     if (PLATFORM === 'android-tv' || PLATFORM === 'android-mobile') { if (BR && BR.launchApp) { br('launchApp', a.pkg || '', a.web || ''); return; } }
-    if (PLATFORM === 'ios' || (PLATFORM.indexOf('android') === 0 && !BR)) { if (a.web) { window.open(a.web, '_blank'); return; } }
-    toast(PLATFORM === 'web' ? t('appsNote') : t('appleCard', { n: a.name }));
+    // browser, iPhone/iPad: weblink openen (iOS opent de app zelf als die universele links ondersteunt)
+    if (a.web) { var w = window.open(a.web, '_blank'); if (!w) location.href = a.web; return; }
+    toast(t('appleCard', { n: a.name }));
   }
 
   /* ---------- personeel: kamer resetten ---------- */

@@ -98,6 +98,12 @@ async function test(name, fn) { try { await fn(); results.push(['✓', name]); }
     const s = (await tv('tv-state')).body; const t = s.apps.find(x => x.name === 'VRT MAX'); assert.ok(t && t.icon);
     const ic = await call('tv-icon', { query: '&h=' + t.icon.split('h=')[1] }); assert.equal(ic.status, 200); assert.equal(ic.headers['content-type'], 'image/png');
   });
+  await test('echt app-icoon van de tv wordt automatisch gebruikt (zelfde pakket)', async () => {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    await tv('tv-apps-report', { list: [{ pkg: 'com.google.android.youtube.tv', label: 'YouTube', icon: png }] });
+    const yt = (await tv('tv-state')).body.apps.find(x => x.id === 'youtube'); assert.ok(yt.icon && yt.icon.includes('tv-icon'));
+    const A = (await staff('tv-apps-get')).body; assert.ok(A.apps.find(x => x.id === 'youtube').deviceIcon);
+  });
   await test('12 · kamer resetten: vlag → tv bevestigt → gelogd', async () => {
     assert.equal((await staff('tv-reset', { room })).status, 200);
     assert.equal((await tv('tv-state')).body.reset, true);

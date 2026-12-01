@@ -315,10 +315,13 @@ function stayFor(G, room, t) {
     .sort((x, y) => (x.from < y.from ? 1 : -1))[0] || null;
 }
 const iconUrl = h => (h ? '/api/ops?a=tv-icon&h=' + h : '');
-function appsFor(A, room, platform) {
+// icoon: eigen upload, anders het echte app-icoon dat een Google TV doorgaf (zelfde pakket)
+function installedIcons(I) { const m = {}; Object.values((I && I.rooms) || {}).forEach(r => (r.list || []).forEach(x => { if (x.icon && !m[x.pkg]) m[x.pkg] = x.icon; })); return m; }
+function appsFor(A, room, platform, I) {
+  const ic = installedIcons(I);
   return (A.apps || []).filter(x => x.active && (x.rooms === 'all' || (Array.isArray(x.rooms) && x.rooms.includes(room))))
     .sort((x, y) => (x.order || 0) - (y.order || 0))
-    .map(x => ({ id: x.id, name: x.name, icon: iconUrl(x.icon), color: x.color || '', pkg: platform === 'android-mobile' ? (x.android.phone || x.android.tv) : (x.android.tv || x.android.phone), scheme: x.appleScheme || '', web: x.web || '' }));
+    .map(x => ({ id: x.id, name: x.name, icon: iconUrl(x.icon || ic[x.android.tv] || ic[x.android.phone]), color: x.color || '', pkg: platform === 'android-mobile' ? (x.android.phone || x.android.tv) : (x.android.tv || x.android.phone), scheme: x.appleScheme || '', web: x.web || '' }));
 }
 async function saveIcon(dataUrl) {
   const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
@@ -414,7 +417,7 @@ module.exports = async (req, res) => {
       // oude /tv-pagina vraagt alleen het scherm
       if (!req.headers['x-tv-platform']) return send(res, 200, { paired: true, v: T.v || 0, screen: tvScreen(T, room) });
       const t = today();
-      const [{ data: G }, { data: A }, { data: M }, { data: O }, { data: AG }] = await Promise.all(['guests', 'tvapps', 'menus', 'orders', 'agenda'].map(n => load(n)));
+      const [{ data: G }, { data: A }, { data: M }, { data: O }, { data: AG }, { data: I }] = await Promise.all(['guests', 'tvapps', 'menus', 'orders', 'agenda', 'tvinstalled'].map(n => load(n)));
       const R = T.rooms[room], D = T.def || {}, st = stayFor(G, room, t);
       const stay = st ? { from: st.from, to: st.to, guests: st.guests || 1, breakfast: !!(st.extras && st.extras.ontbijt), depart: st.to === t } : null;
       const ord = st ? O.orders.filter(o => o.reservationId === st.id && o.status !== 'geannuleerd' && o.date >= t).sort((x, y) => (x.date + x.time < y.date + y.time ? -1 : 1))[0] : null;
@@ -423,7 +426,7 @@ module.exports = async (req, res) => {
       const out = {
         paired: true, v: T.v || 0, now: Date.now(), today: t, hm: nowHM(),
         screen: tvScreen(T, room), lang, stay,
-        apps: appsFor(A, room, plat),
+        apps: appsFor(A, room, plat, I),
         menus: (M.menus || []).filter(m => m.active).map(m => ({ id: m.id, tag: m.tag, price: m.price, ...pick(m) })),
         extras: (M.extras || []).filter(x => x.active).map(x => ({ id: x.id, price: x.price, ...pick(x) })),
         order: ord ? { id: ord.id, date: ord.date, time: ord.time, where: ord.where, status: ord.status, total: ord.total, included: ord.included, items: ord.items.map(i => ({ id: i.id, qty: i.qty })), extras: ord.extras.map(x => x.id) } : null,
@@ -966,7 +969,8 @@ module.exports = async (req, res) => {
       if (u.role !== 'owner') return send(res, 403, { error: 'Alleen de eigenaar' });
       const [{ data: A }, { data: I }] = await Promise.all([load('tvapps'), load('tvinstalled')]);
       const inst = {}; Object.entries(I.rooms || {}).forEach(([room, r]) => (r.list || []).forEach(x => { if (!inst[x.pkg]) inst[x.pkg] = { ...x, rooms: [] }; inst[x.pkg].rooms.push(room); }));
-      return send(res, 200, { apps: (A.apps || []).sort((p, q) => (p.order || 0) - (q.order || 0)), installed: Object.values(inst).sort((p, q) => p.label.localeCompare(q.label)), reported: Object.fromEntries(Object.entries(I.rooms || {}).map(([k, v]) => [k, v.t])), rooms: ROOMS.map(r => ({ room: r, name: ROOM_NAMES[r] })) });
+      const ic = installedIcons(I);
+      return send(res, 200, { apps: (A.apps || []).sort((p, q) => (p.order || 0) - (q.order || 0)).map(x => ({ ...x, deviceIcon: !x.icon ? (ic[x.android.tv] || ic[x.android.phone] || '') : '' })), installed: Object.values(inst).sort((p, q) => p.label.localeCompare(q.label)), reported: Object.fromEntries(Object.entries(I.rooms || {}).map(([k, v]) => [k, v.t])), rooms: ROOMS.map(r => ({ room: r, name: ROOM_NAMES[r] })) });
     }
     if (a === 'tv-get') {
       if (!can(u, 'guests')) return send(res, 403, { error: 'Geen toegang' });

@@ -149,12 +149,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p2.close();
 
   // 15 · inactief na 10 min (klok vooruit)
-  const p3 = await ctx.newPage(); await p3.clock.install(); await p3.goto(B + '/cast?platform=web'); await p3.waitForSelector('.hello h1');
+  const ic = await browser.newContext({ viewport: { width: 1920, height: 1080 } }); await ic.addInitScript(([k, v]) => localStorage.setItem(k, v), ['va_tv_s', await page.evaluate(() => localStorage.getItem('va_tv_s'))]); await ic.route(/open-meteo/, r => r.abort());
+  const p3 = await ic.newPage(); await p3.clock.install(); await p3.goto(B + '/cast?platform=web'); await p3.waitForSelector('.hello h1');
   await p3.clock.fastForward('10:30'); await p3.waitForSelector('#idle', { timeout: 3000 }).catch(() => {});
   ok('15 · na 10 min sfeerfilm', !!(await p3.$('#idle video')));
   await p3.screenshot({ path: path.join(OUT, '17-idle.png') });
   await p3.keyboard.press('ArrowDown'); await sleep(200); ok('15 · toets → terug naar Home', !(await p3.$('#idle')) && !!(await p3.$('.hello h1')));
-  await p3.close();
+  await p3.close(); await ic.close();
 
   // 17 · touch op telefoon (portret)
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -167,6 +168,34 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pp.screenshot({ path: path.join(OUT, '19-phone-villa.png'), fullPage: true });
   await pp.tap('[data-id="back"]'); await sleep(200); ok('17 · touch: terugknop', !!(await pp.$('.hello h1')));
   await ph.close();
+
+  // browser: app-tegel opent de app/website
+  await page.evaluate(() => { window._o = []; window.open = u => { window._o.push(u); return {}; }; });
+  await focus('app-youtube'); await key('Enter');
+  const opened = await page.evaluate(() => window._o[0] || ('active=' + (document.activeElement && document.activeElement.dataset.id) + ' ovl=' + document.getElementById('ovl').innerHTML.length + ' idle=' + !!document.getElementById('idle') + ' toast=' + document.getElementById('toast').textContent));
+  ok('Browser: tegel opent de app (weblink)', /youtube\.com/.test(opened || ''), opened);
+
+  // Operations Center: Smart TV
+  const op = await ctx.newPage(); op.on('pageerror', e => errs.push('ops: ' + e.message));
+  await op.addInitScript(t => localStorage.setItem('va_ops_t', t), OWNER);
+  await op.setViewportSize({ width: 1280, height: 900 });
+  await op.goto(B + '/ops/'); await sleep(1500);
+  await op.evaluate(() => tvView('kamers')); await sleep(800);
+  ok('Ops · Smart TV → Kamers: status, toestel, taal', /Online|Offline/.test(await op.textContent('#app')) && /Browser|iPhone/.test(await op.textContent('#app')));
+  await op.screenshot({ path: path.join(OUT, '20-ops-kamers.png'), fullPage: true });
+  await op.evaluate(() => tvView('apps')); await sleep(800);
+  ok('Ops · Apps-tab met lijst', (await op.$$('#app .sw')).length >= 5);
+  await op.screenshot({ path: path.join(OUT, '21-ops-apps.png'), fullPage: true });
+  await op.evaluate(() => tvAppAdd()); await sleep(300); await op.screenshot({ path: path.join(OUT, '22-ops-app-toevoegen.png') });
+  await op.evaluate(() => closeSheet());
+  await op.evaluate(() => tvView('scherm')); await sleep(800);
+  ok('Ops · Standaardscherm met Wi-Fi/WhatsApp/review/pincode', !!(await op.$('#tdWn')) && !!(await op.$('#tdPin')));
+  await op.screenshot({ path: path.join(OUT, '23-ops-scherm.png'), fullPage: true });
+  await op.evaluate(() => { S.orders = S.orders || []; }); await op.evaluate(() => poll && poll()); await sleep(600);
+  await op.evaluate(() => go('orders')); await sleep(600);
+  ok('Ops · Bestellingen tonen "via tv"', /via tv/.test(await op.textContent('#app')));
+  await op.screenshot({ path: path.join(OUT, '24-ops-bestellingen.png'), fullPage: true });
+  await op.close();
 
   // /tv → /cast en geen JS-fouten
   const p4 = await ctx.newPage(); await p4.goto(B + '/tv/index.html'); await sleep(400); ok('/tv stuurt door naar /cast', p4.url().includes('/cast')); await p4.close();
