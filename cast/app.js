@@ -117,7 +117,7 @@
   function initials(n) { var w = String(n).replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : String(n).slice(0, 1)).toUpperCase(); }
   /* App als cirkel: het echte icoon van de tv (of een eigen upload) in een rond kader, naam eronder. */
   /* Logo's die Villa Amano zelf aanleverde (cast/icons), per app-id; gaan voor op het icoon van de tv. */
-  var LOGO = { netflix: '/cast/icons/netflix.png', youtube: '/cast/icons/youtube.png', prime: '/cast/icons/prime.png', spotify: '/cast/icons/spotify.png' };
+  var LOGO = { netflix: '/cast/icons/netflix.png', youtube: '/cast/icons/youtube.png', prime: '/cast/icons/prime.png', spotify: '/cast/icons/spotify.png', disney: '/cast/icons/disney.png' };
   function appTile(a, idp) {
     if (LOGO[a.id]) a = Object.assign({}, a, { icon: LOGO[a.id] });
     var inner = a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : '<i>' + esc(initials(a.name)) + '</i>';
