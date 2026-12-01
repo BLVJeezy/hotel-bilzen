@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
 
     /** Als device owner: Villa Amano vast als beginscherm, zodat de Home-knop altijd hier uitkomt. */
     private fun becomeHomeIfOwner() {
-        val dpm = getSystemService(DevicePolicyManager::class.java) ?: return
+        val dpm = getSystemService(android.content.Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager ?: return
         if (!dpm.isDeviceOwnerApp(packageName)) return
         val f = IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_HOME); addCategory(Intent.CATEGORY_DEFAULT) }
         runCatching { dpm.addPersistentPreferredActivity(AdminReceiver.component(this), f, ComponentName(this, MainActivity::class.java)) }

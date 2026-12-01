@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -41,7 +42,7 @@ object MiniHeader {
 
     fun show(ctx: Context) = main.post {
         val app = ctx.applicationContext
-        if (view != null || !Settings.canDrawOverlays(app)) return@post
+        if (view != null || (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(app))) return@post
         val dm = app.resources.displayMetrics
         val h = (dm.heightPixels * 0.065f).toInt().coerceAtLeast(56)
         val padX = (dm.widthPixels * 0.05f).toInt()
@@ -68,12 +69,12 @@ object MiniHeader {
 
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, h,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            @Suppress("DEPRECATION") (if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.TOP }
 
-        val wm = app.getSystemService(WindowManager::class.java)
+        val wm = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         if (runCatching { wm.addView(root, lp) }.isFailure) return@post
         view = root
         main.post(tick)
@@ -90,7 +91,7 @@ object MiniHeader {
         main.removeCallbacksAndMessages(null)
         MediaWatch.stop()
         val v = view ?: return@post
-        runCatching { ctx.applicationContext.getSystemService(WindowManager::class.java).removeView(v) }
+        runCatching { (ctx.applicationContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(v) }
         view = null; clock = null
     }
 
@@ -116,7 +117,7 @@ object MediaWatch {
 
     /** true als we het afspelen kunnen volgen. */
     fun start(ctx: Context): Boolean {
-        val m = ctx.getSystemService(MediaSessionManager::class.java) ?: return false
+        val m = ctx.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager ?: return false
         val comp = ComponentName(ctx, MediaListener::class.java)
         return runCatching {
             m.addOnActiveSessionsChangedListener(listener, comp, main)

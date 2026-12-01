@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         applicationId = "be.villaamano.tv"
-        minSdk = 26
+        minSdk = 21   // ook oudere Android TV-boxen (bv. Formuler Z8, Android 7)
         targetSdk = 35
         // GitHub Actions geeft -PversionCode mee (oplopend per build); lokaal 1
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1

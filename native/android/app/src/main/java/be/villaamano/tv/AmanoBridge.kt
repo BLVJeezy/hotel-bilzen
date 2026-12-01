@@ -109,7 +109,7 @@ class AmanoBridge(private val act: MainActivity) {
     @JavascriptInterface
     fun resetApps(json: String): String {
         if (!trusted()) return """{"ok":false,"reason":"untrusted"}"""
-        val dpm = act.getSystemService(DevicePolicyManager::class.java)
+        val dpm = act.getSystemService(android.content.Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
         if (dpm == null || !dpm.isDeviceOwnerApp(act.packageName) || Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
             return """{"ok":false,"reason":"no-owner"}"""
         val pkgs = runCatching { JSONArray(json) }.getOrNull() ?: JSONArray()
