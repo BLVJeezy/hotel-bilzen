@@ -236,7 +236,7 @@ function nowBE() {
 }
 function tvScreen(T, room) {
   const D = T.def || {}, R = (T.rooms || {})[room] || {}, o = R.override || {}, name = (R.manual && R.manual.name) || firstName(R.auto && R.auto.name);
-  return { room, roomName: ROOM_NAMES[room], no: ROOMS.indexOf(room) + 1, title: o.title || (name ? String(D.greetingGuest || 'Welkom, {naam}').replace('{naam}', name) : D.greeting || 'Welkom'), sub: o.sub || D.sub || '', bg: tvBg(o.bg) || tvBg(D.bg) || 'villa-avond', lines: (D.lines || []).slice(0, 4), personal: !!name, firstName: name };
+  return { room, roomName: ROOM_NAMES[room], no: ROOMS.indexOf(room) + 1, title: o.title || (name ? String(D.greetingGuest || 'Welkom, {naam}').replace('{naam}', name) : D.greeting || 'Welkom'), sub: o.sub || D.sub || '', bg: tvBg(o.bg) || tvBg(D.bg) || 'villa-avond', lines: (D.lines || []).slice(0, 4), personal: !!name, firstName: name, custom: !!(o.title || o.sub) };
 }
 // Enige plek waar een gast aan een tv gekoppeld wordt. Nu gevoed door onze eigen reservaties; later door Mews (check-in / check-out).
 // Vertrekt een gast (of komt er een andere), dan krijgt de tv de opdracht om de app-logins te wissen.
