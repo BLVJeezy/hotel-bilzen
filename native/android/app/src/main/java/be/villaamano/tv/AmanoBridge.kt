@@ -32,6 +32,8 @@ class AmanoBridge(private val act: MainActivity) {
 
     @JavascriptInterface fun platform(): String = act.platform
     @JavascriptInterface fun version(): String = BuildConfig.VERSION_NAME
+    /** Taal van het scherm, voor de datum in de mini-balk. */
+    @JavascriptInterface fun setLang(l: String) { if (l in listOf("nl", "fr", "en", "de")) MiniHeader.lang = l }
 
     /** TV-startintent → gewone startintent → Play Store-app → Play Store-website. */
     @JavascriptInterface
@@ -46,7 +48,7 @@ class AmanoBridge(private val act: MainActivity) {
                 if (fallbackUrl.startsWith("https://")) Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)) else null,
             )
             for (i in tries) {
-                if (runCatching { act.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) { act.returnHome = true; return@runOnUiThread }
+                if (runCatching { act.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) { act.returnHome = true; if (launch != null) MiniHeader.show(act); return@runOnUiThread }
             }
         }
     }

@@ -272,6 +272,7 @@
   function render(keepFocus) {
     if (!S.d) return;
     document.documentElement.lang = S.lang;
+    br('setLang', S.lang);
     var prev = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
     if (prev && V.contains(document.activeElement)) S.fm[S.view] = prev;
     V.innerHTML = VIEWS[S.view]();

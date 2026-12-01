@@ -27,6 +27,7 @@ if $D shell dpm set-device-owner "$PKG/.AdminReceiver"; then OWNER=1; else
 
 echo "4/5 Rechten: na opstarten zelf openen…"
 $D shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow || true
+$D shell cmd notification allow_listener "$PKG/$PKG.MediaListener" || true   # mini-balk: zien wanneer Netflix e.a. afspelen
 $D shell settings put secure screensaver_enabled 0 || true
 
 read -r -p "5/5 Google TV-startscherm uitschakelen zodat alleen Villa Amano overblijft? Eerst op één tv testen. [j/N] " a

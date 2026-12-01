@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         hideSystemUi()
         web.onResume()
+        MiniHeader.hide(this)
         if (returnHome) { returnHome = false; web.evaluateJavascript("while (window.amanoBack && window.amanoBack()) {}", null) }
         web.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null)
     }
