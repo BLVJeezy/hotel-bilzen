@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV launcher banner, 320x180dp: gold "A" mark and the words VILLA AMANO on #100D0B. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#100D0B"
+        android:pathData="M0,0 H320 V180 H0 Z" />
+    <!-- "A" mark -->
+    <path
+        android:pathData="M134,103 L160,43 L186,103 M142.67,83 H177.33"
+        android:strokeColor="#E6B866"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3" />
+    <!-- VILLA AMANO, cap height 14, drawn as strokes (vector drawables have no text) -->
+    <group
+        android:translateX="76"
+        android:translateY="123">
+        <path
+            android:pathData="M0,0 l5.5,14 l5.5,-14 M18,0 v14 M25,0 v14 h8 M40,0 v14 h8 M55,14 l5.5,-14 l5.5,14 M57.2,8.5 h6.6 M82,14 l5.5,-14 l5.5,14 M84.2,8.5 h6.6 M100,14 v-14 l6.5,9 l6.5,-9 v14 M120,14 l5.5,-14 l5.5,14 M122.2,8.5 h6.6 M138,14 v-14 l10,14 v-14 M155,7 a6.5,7 0 1,0 13,0 a6.5,7 0 1,0 -13,0"
+            android:strokeColor="#E6B866"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.6" />
+    </group>
+</vector>

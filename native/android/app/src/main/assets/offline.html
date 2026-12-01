@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Villa Amano</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #100d0b;
+    color: #efe6d6;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    cursor: none;
+  }
+  svg { width: 12vh; height: 12vh; margin-bottom: 5vh; }
+  .brand {
+    color: #e6b866;
+    font-size: 2.2vh;
+    letter-spacing: 0.5em;
+    margin: 0 0 6vh 0.5em;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-family: Georgia, "Times New Roman", "Noto Serif", serif;
+    font-weight: 400;
+    font-size: 8vh;
+    line-height: 1.1;
+    margin: 0 0 3vh;
+  }
+  p { font-size: 2.8vh; line-height: 1.5; margin: 0; opacity: 0.8; }
+  .rule { width: 9vh; height: 1px; background: #e6b866; margin: 4vh auto; opacity: 0.7; }
+  .count { color: #e6b866; opacity: 1; font-size: 2.4vh; }
+</style>
+</head>
+<body>
+  <svg viewBox="0 0 100 100" fill="none" stroke="#e6b866" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="50" cy="50" r="47" stroke-width="1" opacity="0.45"/>
+    <path d="M26 78 L50 22 L74 78 M34 59.3 H66" stroke-width="4"/>
+  </svg>
+  <div class="brand">Villa Amano</div>
+  <h1>Geen verbinding</h1>
+  <p>De tv heeft even geen internet. We proberen het automatisch opnieuw.</p>
+  <div class="rule"></div>
+  <p class="count" id="count">Nieuwe poging over 30 s</p>
+<script>
+  // Display only: the native app reloads the real page every 30 s once the network is back.
+  (function () {
+    var left = 30;
+    var el = document.getElementById('count');
+    setInterval(function () {
+      left = left > 1 ? left - 1 : 30;
+      el.textContent = 'Nieuwe poging over ' + left + ' s';
+    }, 1000);
+  })();
+</script>
+</body>
+</html>
