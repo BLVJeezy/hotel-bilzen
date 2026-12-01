@@ -27,12 +27,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK (staat al op de GitHub-server)
+        run: echo "sdk.dir=$ANDROID_HOME" > native/android/local.properties && ls "$ANDROID_HOME"
 
       - uses: gradle/actions/setup-gradle@v4
         with:

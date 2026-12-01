@@ -9,6 +9,7 @@ KS="$DIR/villa-amano-release.jks"
 
 command -v gh >/dev/null || { echo "GitHub CLI ontbreekt: brew install gh && gh auth login"; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "Eerst inloggen: gh auth login"; exit 1; }
+[ -d /opt/homebrew/opt/openjdk@17/bin ] && export PATH="/opt/homebrew/opt/openjdk@17/bin:$PATH"
 if ! command -v keytool >/dev/null || ! keytool -help >/dev/null 2>&1; then
   echo "Java ontbreekt: brew install openjdk@17 en daarna opnieuw."; exit 1
 fi
@@ -18,7 +19,7 @@ if [ -f "$KS" ]; then
   echo "Sleutel bestaat al: $KS (wordt hergebruikt)."
   read -r -s -p "Wachtwoord van die sleutel: " PASS; echo
 else
-  PASS="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 28)"
+  PASS="$(openssl rand -hex 16)"
   keytool -genkeypair -v -keystore "$KS" -storetype PKCS12 -alias villaamano -keyalg RSA -keysize 4096 -validity 10000 \
     -storepass "$PASS" -keypass "$PASS" -dname "CN=Villa Amano, O=Villa Amano, L=Bilzen, C=BE" >/dev/null
   printf 'Villa Amano TV · Android-ondertekensleutel\nBestand: %s\nAlias: villaamano\nWachtwoord: %s\n' "$KS" "$PASS" > "$DIR/LEES-MIJ-wachtwoord.txt"
