@@ -77,10 +77,12 @@ const daysUntil = d => Math.round((new Date(d + 'T12:00Z') - new Date(today() + 
 
 // ---------- storage ----------
 const mem = {}; // fallback zonder Blob (alleen voor lokaal testen)
+// previews met een Mollie-testsleutel schrijven naar aparte testdata, zodat testboekingen en testbetalingen nooit in de echte data van het hotel komen
+const DATA = (process.env.VERCEL_ENV === 'preview' && String(process.env.MOLLIE_API_KEY || '').startsWith('test_')) ? 'preview/ops/' : 'ops/';
 const hasStore = () => !!(blob && (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID));
 async function load(name) {
   if (!hasStore()) { if (!mem[name]) mem[name] = { data: DEFAULTS[name](), etag: null }; return { data: JSON.parse(JSON.stringify(mem[name].data)), etag: 'mem' }; }
-  const r = await blob.get(`ops/${name}.json`, { access: 'private', useCache: false }).catch(e => (e && e.name === 'BlobNotFoundError' ? null : Promise.reject(e)));
+  const r = await blob.get(`${DATA}${name}.json`, { access: 'private', useCache: false }).catch(e => (e && e.name === 'BlobNotFoundError' ? null : Promise.reject(e)));
   if (!r) return { data: DEFAULTS[name](), etag: null };
   const text = await new Response(r.stream).text();
   return { data: JSON.parse(text || '{}'), etag: r.blob.etag };
@@ -89,13 +91,13 @@ async function save(name, data, etag) {
   if (!hasStore()) { mem[name] = { data }; return; }
   const opts = { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 };
   if (etag) opts.ifMatch = etag;
-  await blob.put(`ops/${name}.json`, JSON.stringify(data), opts);
+  await blob.put(`${DATA}${name}.json`, JSON.stringify(data), opts);
 }
 async function mutate(name, fn) {
   for (let i = 0; i < 7; i++) {
     const { data, etag } = await load(name);
     let cur = etag;
-    if (hasStore() && etag) { try { const h = await blob.head(`ops/${name}.json`); cur = h && h.etag; } catch (e) { cur = null; } }
+    if (hasStore() && etag) { try { const h = await blob.head(`${DATA}${name}.json`); cur = h && h.etag; } catch (e) { cur = null; } }
     const out = await fn(data);
     try { await save(name, data, cur); return out; }
     catch (e) { if (e && e.name === 'BlobPreconditionFailedError') { await new Promise(r => setTimeout(r, 80 * (i + 1) + Math.random() * 120)); continue; } throw e; }
@@ -121,12 +123,20 @@ function verify(token) {
 const qrSig = (t, x) => crypto.createHmac('sha256', secret()).update('qr:' + t + ':' + x).digest('base64url').slice(0, 14);
 const qrCode = (t, x) => 'VA' + t + '-' + x + '-' + qrSig(t, x);
 const invKey = rid => crypto.createHmac('sha256', secret()).update('inv:' + rid).digest('base64url').slice(0, 16);
-const SITE = () => process.env.SITE_URL || 'https://hotel-bilzen.vercel.app';
+const IS_PREVIEW = process.env.VERCEL_ENV === 'preview';
+const SITE = () => process.env.SITE_URL || (IS_PREVIEW && process.env.VERCEL_BRANCH_URL ? 'https://' + process.env.VERCEL_BRANCH_URL : 'https://hotel-bilzen.vercel.app');
 const encKey = () => crypto.createHash('sha256').update('enc:' + secret()).digest();
 const enc = v => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', encKey(), iv); const d = Buffer.concat([c.update(String(v), 'utf8'), c.final()]); return 'enc:' + Buffer.concat([iv, c.getAuthTag(), d]).toString('base64url'); };
 const dec = v => { if (!v || !String(v).startsWith('enc:')) return v || ''; try { const b = Buffer.from(String(v).slice(4), 'base64url'), d = crypto.createDecipheriv('aes-256-gcm', encKey(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); } catch (e) { return ''; } };
 const mcfg = C => ({ ...(C.mail || {}), key: dec((C.mail || {}).key) });
 const mollieKey = C => process.env.MOLLIE_API_KEY || dec((C.biz || {}).mollieKey) || '';
+async function syncPayment(C, pid) {
+  const p = await mollie(C, 'payments/' + pid);
+  const rid = p.metadata && p.metadata.rid; let nm = '';
+  await mutate('guests', d => { const r = d.reservations.find(x => x.id === rid); if (!r) return; nm = r.guestName; r.payments = r.payments || []; let q = r.payments.find(x => x.mollieId === pid); if (!q) { q = { id: pid, mollieId: pid, amount: +p.amount.value, method: 'online', t: Date.now() }; r.payments.push(q); } q.status = p.status === 'paid' ? 'paid' : p.status; if (p.status === 'paid') { q.t = Date.now(); q.method = 'online · ' + (p.method || 'Mollie'); } });
+  if (p.status === 'paid') await addLog(null, `Online betaling ontvangen · ${rid} · € ${p.amount.value} · ${nm}`);
+  return p.status;
+}
 async function mollie(C, path, opts = {}) {
   const r = await fetch('https://api.mollie.com/v2/' + path, { ...opts, headers: { authorization: 'Bearer ' + mollieKey(C), 'content-type': 'application/json' } });
   const j = await r.json().catch(() => ({}));
@@ -320,10 +330,7 @@ module.exports = async (req, res) => {
       let b = req.body; if (typeof b === 'string') b = Object.fromEntries(new URLSearchParams(b)); if (!b || typeof b !== 'object') b = Object.fromEntries(new URLSearchParams(await new Promise(r => { let d = ''; req.on('data', c => (d += c)); req.on('end', () => r(d)); })));
       const pid = String(b.id || ''); if (!/^tr_\w+$/.test(pid)) return send(res, 200, { ok: true });
       const { data: C } = await load('config');
-      const p = await mollie(C, 'payments/' + pid);
-      const rid = p.metadata && p.metadata.rid; let nm = '';
-      await mutate('guests', d => { const r = d.reservations.find(x => x.id === rid); if (!r) return; nm = r.guestName; r.payments = r.payments || []; let q = r.payments.find(x => x.mollieId === pid); if (!q) { q = { id: pid, mollieId: pid, amount: +p.amount.value, method: 'online', t: Date.now() }; r.payments.push(q); } q.status = p.status === 'paid' ? 'paid' : p.status; if (p.status === 'paid') { q.t = Date.now(); q.method = 'online · ' + (p.method || 'Mollie'); } });
-      if (p.status === 'paid') await addLog(null, `Online betaling ontvangen · ${rid} · € ${p.amount.value} · ${nm}`);
+      await syncPayment(C, pid);
       return send(res, 200, { ok: true });
     }
     if (a === 'tv-pair-start' && req.method === 'POST') {
@@ -674,6 +681,17 @@ module.exports = async (req, res) => {
         if (kind === 'room' && r.from <= today()) { try { await tvSync(); } catch (e) {} }
         await sendMail('reservation', g, r);
         return send(res, 200, { ok: true, reservation: r });
+      }
+      if (a === 'g-pay-sync') {
+        const { data: C } = await load('config');
+        if (!mollieKey(C)) return send(res, 200, { ok: true });
+        const { data: G } = await load('guests');
+        const r = G.reservations.find(x => x.id === b.id && x.guestId === gid);
+        if (!r) return send(res, 404, { error: 'Reservatie niet gevonden' });
+        const open = (r.payments || []).filter(q => q.mollieId && q.status !== 'paid').slice(-3);
+        let paid = false;
+        for (const q of open) { if ((await syncPayment(C, q.mollieId)) === 'paid') paid = true; }
+        return send(res, 200, { ok: true, paid });
       }
       if (a === 'g-pay') {
         const { data: C } = await load('config');

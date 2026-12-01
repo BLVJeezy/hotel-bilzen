@@ -330,7 +330,7 @@ const ordLabel=s=>({nieuw:'<span class="pill y">Ontvangen</span>',bereiding:'<sp
 function phaseOf(r){const t=D.today;if(!r)return null;if(r.checkedOut)return 'bye';if(canOut(r))return 'uit';if(r.from<=t&&r.to>=t)return 'nu';if(canIn(r))return 'in';if(r.checkin)return 'klaar';return 'ver'}
 function vHome(){const t=D.today,rs=D.reservations.filter(r=>r.status!=='geannuleerd');
  const qp=new URLSearchParams(location.search),bt=qp.get('betaald'),ci=qp.get('checkin'),co=qp.get('checkout');
- if(bt){history.replaceState(null,'','/portaal/');setTimeout(()=>toast('Bedankt! Je betaling wordt verwerkt.'),400)}
+ if(bt){history.replaceState(null,'','/portaal/');setTimeout(()=>toast('Bedankt! Je betaling wordt verwerkt.'),400);api('g-pay-sync',{id:bt}).then(j=>{if(j&&j.paid){toast('Betaling ontvangen ✓');reload()}}).catch(()=>{})}
  if(ci||co){history.replaceState(null,'','/portaal/');setTimeout(()=>{const r=D.reservations.find(x=>x.id===(ci||co));if(!r)return;if(ci&&canIn(r))checkinSheet(ci);else if(co&&canOut(r))checkoutSheet(co);else if(ci&&r.checkin)toast('Je bent al online ingecheckt ✓');else toast(ci?'Online inchecken kan vanaf 7 dagen voor aankomst':'Uitchecken kan vanaf de dag voor vertrek')},500)}
  const nw=qp.get('nieuw'),nr=nw&&D.reservations.find(r=>r.id===nw);
  const cand=rs.filter(r=>r.kind==='room'&&(r.to>t||(r.to===t&&!r.checkedOut)||(r.checkedOut&&days(r.to,t)<=1))).sort((a,b)=>a.from<b.from?-1:1);const stay=cand.find(r=>!r.checkedOut)||cand[0];

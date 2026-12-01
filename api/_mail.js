@@ -1,5 +1,5 @@
 // Villa Amano · e-mails via Resend. Env: RESEND_API_KEY, RESEND_FROM, RESEND_REPLY_TO, OPS_NOTIFY_EMAIL (optioneel, komma-gescheiden)
-const SITE = process.env.SITE_URL || 'https://hotel-bilzen.vercel.app';
+const SITE = process.env.SITE_URL || (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_BRANCH_URL ? 'https://' + process.env.VERCEL_BRANCH_URL : 'https://hotel-bilzen.vercel.app');
 let CFG = {};
 const FROM = () => process.env.RESEND_FROM || CFG.from || 'Villa Amano <onboarding@resend.dev>';
 const REPLY = () => process.env.RESEND_REPLY_TO || CFG.replyTo || 'info@villa-amano.com';
