@@ -3,18 +3,18 @@
 @font-face{font-family:'Jost';src:url(/beheer-fonts/jost.woff2) format('woff2');font-weight:300 600;font-display:swap}
 :root{--night:#100d0b;--bg:#16120f;--panel:#1d1814;--panel2:#241e19;--line:#3a3029;--text:#efe6d6;--muted:#a99b88;--beige:#E8D8B8;--gold:#e6b866;--gold2:#f6dfa4;--green:#9fc7a8;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Jost',Arial,sans-serif;--gg:linear-gradient(135deg,#f6dfa4,#e6b866 55%,#c98d3e)}
 *{box-sizing:border-box;margin:0;padding:0}
-html{font-size:min(calc(100vw / 192),calc(100vh / 108));background:var(--night)}
+html{font-size:calc(100vw / 192);font-size:min(calc(100vw / 192),calc(100vh / 108));background:var(--night)}
 html,body{width:100%;height:100%;overflow:hidden}
 body{color:var(--text);font:300 2.8rem/1.35 var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none}
 body.tv{cursor:none}
 img{display:block}
 button{font:inherit;color:inherit;background:none;border:0}
-#bg{position:fixed;inset:0;background:var(--night)}
-#bgv,#bgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:center/cover no-repeat;opacity:0;transition:opacity 1.2s}
+#bg{position:fixed;top:0;right:0;bottom:0;left:0;background:var(--night)}
+#bgv,#bgi{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;background:center/cover no-repeat;opacity:0;transition:opacity 1.2s}
 #bgv.on,#bgi.on{opacity:1}
-.sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(16,13,11,.9) 0%,rgba(16,13,11,.6) 45%,rgba(16,13,11,.25) 100%),linear-gradient(0deg,rgba(16,13,11,.95) 0%,rgba(16,13,11,.35) 55%,rgba(16,13,11,.55) 100%)}
+.sh{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,rgba(16,13,11,.9) 0%,rgba(16,13,11,.6) 45%,rgba(16,13,11,.25) 100%),linear-gradient(0deg,rgba(16,13,11,.95) 0%,rgba(16,13,11,.35) 55%,rgba(16,13,11,.55) 100%)}
 body.sub #bg .sh{background:rgba(16,13,11,.86)}
-#view{position:fixed;inset:0;padding:5.4rem 9.6rem;display:flex;flex-direction:column}
+#view{position:fixed;top:0;right:0;bottom:0;left:0;padding:5.4rem 9.6rem;display:flex;flex-direction:column}
 .caps{font-size:2.8rem;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
 .muted{color:var(--muted)}
 
@@ -53,7 +53,7 @@ body.touch .f:focus{transform:none}
 .app.f:focus .disc,.app.f.kf .disc{transform:scale(1.06);box-shadow:0 0 0 .3rem var(--gold),0 0 3.2rem rgba(230,184,102,.45)}
 .app.f:focus b{color:var(--text)}
 .big{flex:1;height:19rem;border-radius:1.8rem;overflow:hidden;background:var(--panel) center/cover no-repeat;display:flex;flex-direction:column;justify-content:flex-end;padding:2.2rem 2.6rem;border:.15rem solid var(--line)}
-.big:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(16,13,11,.95) 0%,rgba(16,13,11,.35) 70%,rgba(16,13,11,.15) 100%);border-radius:inherit}
+.big:before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(0deg,rgba(16,13,11,.95) 0%,rgba(16,13,11,.35) 70%,rgba(16,13,11,.15) 100%);border-radius:inherit}
 .big>*{position:relative}
 .big b{font:400 4rem/1.05 var(--serif)}
 .big small{font-size:2.8rem;color:#d9cdb8;line-height:1.2;margin-top:.4rem}
@@ -139,11 +139,11 @@ body.touch .f:focus{transform:none}
 .msg{color:#e8a598}
 
 /* ===== systeem ===== */
-.pair{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--night);padding:6rem;z-index:20}
+.pair{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--night);padding:6rem;z-index:20}
 .pair img{height:18rem;margin-bottom:5rem}
 .pair p{font-size:3.2rem;color:#d9cdb8;max-width:120rem;line-height:1.5}
 .pair .code{font:300 18rem/1 var(--serif);letter-spacing:.12em;color:var(--gold2);margin:4rem 0}
-.idle{position:fixed;inset:0;z-index:30;background:#000}
+.idle{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:#000}
 .idle video{width:100%;height:100%;object-fit:cover}
 .idle img{position:absolute;left:5rem;bottom:5rem;height:9rem;opacity:.9}
 .idle span{position:absolute;right:5rem;bottom:5.6rem;color:rgba(239,230,214,.6)}
@@ -152,7 +152,7 @@ body.touch .f:focus{transform:none}
 #off:before{content:'';display:inline-block;width:1.2rem;height:1.2rem;border-radius:50%;background:#c9785f;margin-right:1.2rem}
 #toast{position:fixed;left:50%;top:12rem;transform:translate(-50%,-2rem);background:var(--panel2);border:.15rem solid var(--gold);color:var(--text);padding:2rem 4rem;border-radius:99rem;opacity:0;transition:.3s;z-index:50;max-width:150rem;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-.sheet{position:fixed;inset:0;z-index:25;background:rgba(10,8,6,.88);display:flex;align-items:center;justify-content:center}
+.sheet{position:fixed;top:0;right:0;bottom:0;left:0;z-index:25;background:rgba(10,8,6,.88);display:flex;align-items:center;justify-content:center}
 .sheet .box{width:110rem;max-height:92vh;background:var(--panel);border:.15rem solid var(--line);border-radius:2.4rem;padding:5rem;display:flex;flex-direction:column;gap:2.4rem}
 .sheet h3{font:300 6rem/1 var(--serif)}
 .pinv{font:300 9rem var(--serif);letter-spacing:.4em;color:var(--gold2);text-align:center;height:11rem}
@@ -168,7 +168,7 @@ body.touch .f:focus{transform:none}
  html{font-size:calc(100vw / 76)}
  html,body{overflow:auto;height:auto}
  #bg{position:fixed}
- #view{position:relative;inset:auto;min-height:100vh;padding:max(4rem,env(safe-area-inset-top)) 4rem 8rem}
+ #view{position:relative;top:auto;right:auto;bottom:auto;left:auto;min-height:100vh;padding:max(4rem,env(safe-area-inset-top)) 4rem 8rem}
  .hello{margin-top:8rem}.hello h1{font-size:8rem}
  .strip{flex-direction:column;gap:1rem}
  .row{flex-wrap:wrap;gap:1.8rem}
@@ -187,3 +187,19 @@ body.touch .f:focus{transform:none}
 }
 @media (prefers-reduced-motion:reduce){.f{transition:none}#bgv,#bgi{transition:none}}
 .staffbtn.f:focus{transform:translateX(-50%) scale(1.06)}
+
+/* oudere tv-browsers zonder flex-gap */
+.nogap .row>*+*{margin-left:2.4rem}
+.nogap .strip>*+*{margin-left:4.8rem}
+.nogap .hd>*+*{margin-left:3.2rem}
+.nogap .langs>*+*,.nogap .pm>*+*{margin-left:1.6rem}
+.nogap .chips>*{margin:0 1.6rem 1.6rem 0}
+.nogap .foot>*+*{margin-left:3.2rem}
+.nogap .card>*+*{margin-left:2.4rem}
+.nogap .list>*+*{margin-top:1.8rem}
+.nogap .bd>*+*{margin-left:4rem}
+.nogap .bf>*+*{margin-left:3.2rem}
+.nogap .track>*+*{margin-left:1.6rem}
+.nogap .menu>*+*{margin-top:1.6rem}
+.nogap .wh>*+*{margin-top:2.6rem}
+.nogap .done>*+*,.nogap .side>*+*{margin-top:2.2rem}

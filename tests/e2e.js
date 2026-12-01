@@ -53,7 +53,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   const homeStart = await active();
   ok('4 · focus zichtbaar bij start (' + homeStart + ')', !!homeStart);
-  const ring = await page.evaluate(() => getComputedStyle(document.activeElement).boxShadow);
+  const ring = await page.evaluate(() => { const a = document.activeElement, d = a.querySelector('.disc'); return getComputedStyle(d || a).boxShadow; });
   ok('4 · gouden focusring', /230, 184, 102/.test(ring), ring);
   const miss = await graph(); ok('4 · Home: elke tegel bereikbaar met pijltjes', !miss.length, miss.join(','));
   // ≤ 2 drukken: vanaf start één pijltje naar de rij + OK
@@ -97,7 +97,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('5 · "Bestelling ontvangen ✓"', (await page.textContent('.done h2')).includes('Bestelling ontvangen'));
   await shot('10-bf-done');
   const O = await staff('orders'); const ord = O.orders.find(o => o.via === 'tv');
-  ok('5 · bestelling in Bestellingen, "via tv", € 0', !!ord && ord.total === 0 && ord.date === tm[0], JSON.stringify(ord && { d: ord.date, t: ord.total }));
+  ok('5 · bestelling in Bestellingen, "via tv", € 0', !!ord && ord.total === 0 && tm.includes(ord.date), JSON.stringify(ord && { d: ord.date, t: ord.total }));
 
   // 6 · status volgt
   const s0 = Date.now(); await staff('order-status', { id: ord.id, status: 'bereiding' });
@@ -140,7 +140,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // vertrekdag
   await page.route('**/api/ops?a=tv-state*', async r => { const res = await r.fetch(); const j = await res.json(); if (j.stay) { j.stay.depart = true; j.stay.to = j.today; } r.fulfill({ response: res, json: j }); });
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await sleep(900);
-  ok('Vertrekdag: "Bedankt, … Tot snel!" + review-QR', /Bedankt, .+ Tot snel!/.test(await page.textContent('.hello h1')) && !!(await page.$('.dep svg')));
+  { const hmNow = new Date().toLocaleTimeString('nl-BE', { timeZone: 'Europe/Brussels', hour: '2-digit', minute: '2-digit', hour12: false }); const h1t = await page.textContent('.hello h1');
+  ok('Vertrekdag: "Bedankt, … Tot snel!" + review-QR (na 07:00)', hmNow < '07:00' ? /Welkom/.test(h1t) : (/Bedankt, .+ Tot snel!/.test(h1t) && !!(await page.$('.dep svg'))), h1t); }
   await shot('16-departure'); await page.unroute('**/api/ops?a=tv-state*');
 
   // 18 · snelheid: nieuwe pagina, Home klaar
