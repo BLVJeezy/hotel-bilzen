@@ -91,9 +91,21 @@ struct HomeView: View {
 
 func statusKey(_ s: String) -> String { ["nieuw": "stNieuw", "bereiding": "stBereiding", "geleverd": "stGeleverd", "geannuleerd": "stGeannuleerd"][s] ?? "stNieuw" }
 
+/// Logo's die Villa Amano zelf aanleverde (zelfde bestanden als /cast/icons).
+let LOGO_IDS: Set<String> = ["netflix", "youtube", "disney", "prime", "spotify"]
+
 struct AppTile: View {
     let app: TVState.TVApp; let action: () -> Void
     var body: some View {
+        if LOGO_IDS.contains(app.id), let u = URL(string: "/cast/icons/\(app.id).png", relativeTo: Store.base) {
+            Button(action: action) {
+                VStack(spacing: 10) {
+                    AsyncImage(url: u) { $0.resizable().scaledToFill() } placeholder: { Color(hex: app.color.isEmpty ? "#2a221c" : app.color) }
+                        .frame(width: 106, height: 106).clipShape(Circle())
+                    Text(app.name).font(.sans(28)).foregroundStyle(Color(hex: "#d9cdb8")).lineLimit(1)
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }.buttonStyle(TileStyle(radius: 60)).frame(height: 150)
+        } else {
         Button(action: action) {
             if let b = app.banner, !b.isEmpty, let u = URL(string: b, relativeTo: Store.base) {
                 AsyncImage(url: u) { $0.resizable().scaledToFill() } placeholder: { Color.panel }.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
@@ -109,6 +121,7 @@ struct AppTile: View {
             }
         }
         .buttonStyle(TileStyle()).frame(height: 136)
+        }
     }
 }
 

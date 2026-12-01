@@ -825,7 +825,8 @@ function tvDefView(head){const D=tvView.d.def;
   if(b.review&&!/^https:\/\//.test(b.review)){toast('Reviewlink moet met https:// beginnen',1);return}
   try{await api('tv-default',b);toast('Opgeslagen ✓');tvView('scherm')}catch(e){toast(e.message,1)}}}
 /* tv-apps (alleen eigenaar) */
-const tvIcon=(a,big)=>(a.icon||a.deviceIcon)?`<img src="/api/ops?a=tv-icon&h=${esc(a.icon||a.deviceIcon)}" alt="" style="width:${big?48:40}px;height:${big?48:40}px;border-radius:10px;object-fit:contain;flex:none">`:`<span style="width:${big?48:40}px;height:${big?48:40}px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;background:${esc(a.color||'#3a3029')}">${esc((a.name||a.label||'?').slice(0,2))}</span>`;
+const TVLOGO={netflix:1,youtube:1,disney:1,prime:1,spotify:1};
+const tvIcon=(a,big)=>(!a.icon&&TVLOGO[a.id])?`<img src="/cast/icons/${a.id}.png" alt="" style="width:${big?48:40}px;height:${big?48:40}px;border-radius:50%;object-fit:cover;flex:none">`:(a.icon||a.deviceIcon)?`<img src="/api/ops?a=tv-icon&h=${esc(a.icon||a.deviceIcon)}" alt="" style="width:${big?48:40}px;height:${big?48:40}px;border-radius:10px;object-fit:contain;flex:none">`:`<span style="width:${big?48:40}px;height:${big?48:40}px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;background:${esc(a.color||'#3a3029')}">${esc((a.name||a.label||'?').slice(0,2))}</span>`;
 async function tvApps(head){let d;try{d=await api('tv-apps-get')}catch(e){toast(e.message,1);return}tvApps.d=d;
  const rooms=r=>r==='all'?'Alle kamers':r.map(x=>(d.rooms.find(y=>y.room===x)||{}).name||x).join(', ');
  $('#app').innerHTML=(head||'')+`<p class="k" style="margin:0 4px 12px">Deze tegels staan op elke tv. Wijzigingen staan binnen 30 seconden op alle tv's, zonder nieuwe installatie.</p>

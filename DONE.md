@@ -1,5 +1,12 @@
 # Villa Amano TV · oplevering (versie 2)
 
+## Stand van zaken (1 dec 2026, 23:40)
+- **Live** op `main` → www.villa-amano.be. Kijken zonder code: **www.villa-amano.be/cast/?demo**. Echte tv's: `/cast` (koppelcode).
+- **Android-app** wordt op GitHub gebouwd en ondertekend (Actions → "TV-app (APK)"), staat op `/cast/app.apk`; tv's updaten zichzelf. Sleutel: `~/Villa-Amano-sleutel` op de Mac van Jason.
+- **Vercel Blob** zat aan de Hobby-limiet (403 sinds 1 dec 16:14); project staat nu op **Pro**. `tv-state` gebruikt een korte cache per serverinstantie om leesacties laag te houden.
+- **App-logo's**: aangeleverd door Villa Amano in `cast/icons/` (netflix, youtube, disney, prime, spotify), als cirkels; andere apps tonen het icoon dat de tv doorgeeft.
+- **Nog te doen op locatie**: Google TV Streamer instellen met `native/android/setup-tv.sh`, Standaardscherm invullen (Wi-Fi, WhatsApp, review, pincode), apparaattests B–E hieronder.
+
 Branch: `claude/villa-amano-tv-v2` (bovenop `main` van BLVJeezy/hotel-bilzen). Plan en bewuste afwijkingen: `PLAN.md`.
 
 ## Testresultaten (automatisch)
