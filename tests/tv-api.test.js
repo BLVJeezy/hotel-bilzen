@@ -42,7 +42,7 @@ async function test(name, fn) { try { await fn(); results.push(['✓', name]); }
   });
   await test('tv-state bevat apps, menu\'s, extra\'s en info', async () => {
     const s = (await tv('tv-state')).body;
-    assert.equal(s.apps.length, 5); assert.equal(s.apps[0].pkg, 'com.netflix.ninja');
+    assert.equal(s.apps.length, 6); assert.ok(s.apps.some(x => x.id === 'stremio')); assert.equal(s.apps[0].pkg, 'com.netflix.ninja');
     assert.equal(s.menus.length, 3); assert.equal(s.extras.length, 4); assert.equal(s.lang, 'nl'); assert.ok('wifiName' in s.info);
   });
   await test('apps per platform: telefoonpakket op android-mobile', async () => {

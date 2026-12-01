@@ -312,6 +312,7 @@ DEFAULTS.tvapps = () => ({ apps: [
   tvApp0('disney', 'Disney+', 'com.disney.disneyplus', 'com.disney.disneyplus', 'https://www.disneyplus.com', 3, '#0b3d91'),
   tvApp0('prime', 'Prime Video', 'com.amazon.amazon.video', 'com.amazon.avod.thirdpartyclient', 'https://www.primevideo.com', 4, '#00a8e1'),
   tvApp0('spotify', 'Spotify', 'com.spotify.tv.android', 'com.spotify.music', 'https://open.spotify.com', 5, '#1db954'),
+  tvApp0('stremio', 'Stremio', 'com.stremio.one', 'com.stremio.one', 'https://web.stremio.com', 6, '#5a3fd6'),
 ] });
 DEFAULTS.tvicons = () => ({ icons: {} });
 DEFAULTS.tvinstalled = () => ({ rooms: {} });
@@ -429,6 +430,9 @@ module.exports = async (req, res) => {
       if (!req.headers['x-tv-platform']) return send(res, 200, { paired: true, v: T.v || 0, screen: tvScreen(T, room) });
       const t = today();
       const [{ data: G }, { data: A }, { data: M }, { data: O }, { data: AG }, { data: I }] = await Promise.all([['guests', 30000], ['tvapps', 15000], ['menus', 60000], ['orders', 4000], ['agenda', 300000], ['tvinstalled', 300000]].map(([n, ttl]) => loadC(n, ttl)));
+      if (!(A.apps || []).some(x => x.id === 'stremio') && !((A.added || {}).stremio)) {
+        try { await mutate('tvapps', d => { d.apps = d.apps || []; d.added = d.added || {}; if (!d.apps.some(x => x.id === 'stremio')) d.apps.push({ ...tvApp0('stremio', 'Stremio', 'com.stremio.one', 'com.stremio.one', 'https://web.stremio.com', Math.max(0, ...d.apps.map(x => x.order || 0)) + 1, '#5a3fd6') }); d.added.stremio = Date.now(); A.apps = d.apps; }); } catch (e) {}
+      }
       const R = T.rooms[room], D = T.def || {}, st = stayFor(G, room, t);
       const stay = st ? { from: st.from, to: st.to, guests: st.guests || 1, breakfast: !!(st.extras && st.extras.ontbijt), depart: st.to === t } : null;
       const ord = st ? O.orders.filter(o => o.reservationId === st.id && o.status !== 'geannuleerd' && o.date >= t).sort((x, y) => (x.date + x.time < y.date + y.time ? -1 : 1))[0] : null;

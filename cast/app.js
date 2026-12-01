@@ -132,14 +132,14 @@
     if (st && st.to === D.today) lines.push(t('coToday')); else if (st && st.to === addDays(D.today, 1)) lines.push(t('coTomorrow'));
     (S.lang === 'nl' && sc.lines && sc.lines.length ? sc.lines : [t('lineBreakfast'), t('linePottery')]).forEach(function (x) { lines.push(x); });
     lines = lines.slice(0, 3);
-    var apps = (D.apps || []).slice(0, 6);
+    var apps = (D.apps || []).slice(0, 7);
     var o = orderVisible(), bfSub = !st ? t('bfEmpty') : o ? t('ordered') + ' · ' + dayName(o.date) + ' ' + o.time + ' · <span class="st">' + esc(stLabel(o.status)) + '</span>' : esc(t('sBreakfast'));
     var dep = departing() && D.info && D.info.review ? '<div class="dep"><div class="qr" style="width:22rem;height:22rem;padding:1.4rem;background:#f6efe2;border-radius:1.4rem">' + qr(D.info.review) + '</div><span class="muted">' + esc(t('review')) + '</span></div>' : '';
     var big = function (id, act, img, b, s, dis) { return '<button class="f big' + (dis ? ' dis' : '') + '" data-id="big-' + id + '" data-act="' + act + '" style="background-image:url(/img/' + img + '.jpg)"><b>' + esc(b) + '</b><small>' + s + '</small></button>'; };
     return '<div class="top"><img class="logo" src="/img/logo_full.png" alt="Villa Amano"><div class="clock"><b id="ck"></b><span id="dt"></span><span class="wx" id="wx">' + esc(S.wx) + '</span></div></div>' +
       '<div class="hello"><div class="caps">' + esc(t('room')) + ' ' + ('0' + (sc.no || '')).slice(-2) + ' · ' + esc(sc.roomName || '') + '</div><h1>' + esc(title) + '</h1><div class="sub">' + esc(sc.sub || 'Rest · Create · Be') + '</div>' + dep +
       '<div class="strip">' + lines.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' +
-      '<div class="lbl">' + esc(t('watch')) + '</div><div class="row">' + apps.map(function (a) { return appTile(a, 'app-'); }).join('') + '<button class="f app more" data-id="app-all" data-act="go" data-arg="apps"><span class="disc"><i>' + (D.apps || []).length + '</i></span><b>' + esc(t('allApps')) + '</b></button></div>' +
+      '<div class="lbl">' + esc(t('watch')) + '</div><div class="row">' + apps.map(function (a) { return appTile(a, 'app-'); }).join('') + '</div>' +
       '<div class="lbl">' + esc(t('villa')) + '</div><div class="row">' +
       big('bf', 'go-bf', 'ontbijt-classic', t('tBreakfast'), bfSub, !st) + big('villa', 'go', 'villa-poort', t('tVilla'), esc(t('sVilla'))) + big('today', 'go', 'terras', t('tToday'), esc(t('sToday'))) + big('contact', 'go', 'lounge', t('tContact'), esc(t('sContact'))) +
       '</div>' + (S.resetGuided ? '<button class="f staffbtn" data-id="staff" data-act="staff">' + esc(t('staffReset')) + '</button>' : '');

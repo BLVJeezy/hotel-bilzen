@@ -57,7 +57,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('4 · gouden focusring', /230, 184, 102/.test(ring), ring);
   const miss = await graph(); ok('4 · Home: elke tegel bereikbaar met pijltjes', !miss.length, miss.join(','));
   // ≤ 2 drukken: vanaf start één pijltje naar de rij + OK
-  for (const [id, view] of [['big-villa', 'villa'], ['big-today', 'today'], ['big-contact', 'contact'], ['app-all', 'apps'], ['big-bf', 'bf']]) {
+  for (const [id, view] of [['big-villa', 'villa'], ['big-today', 'today'], ['big-contact', 'contact'], ['big-bf', 'bf']]) {
     await focus(id); await key('Enter'); await sleep(250);
     const hd = await page.$('.hd h2'); ok(`4 · ${view} opent met OK`, !!hd);
     await shot('03-' + view);

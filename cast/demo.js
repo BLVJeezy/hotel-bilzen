@@ -29,7 +29,7 @@
   const app = (id, name, color, tv, web) => ({ id, name, icon: '', color, pkg: tv, scheme: '', web });
   const apps = [app('netflix', 'Netflix', '#b20710', 'com.netflix.ninja', 'https://www.netflix.com'), app('youtube', 'YouTube', '#c4302b', 'com.google.android.youtube.tv', 'https://www.youtube.com'),
     app('disney', 'Disney+', '#0b3d91', 'com.disney.disneyplus', 'https://www.disneyplus.com'), app('prime', 'Prime Video', '#00a8e1', 'com.amazon.amazon.video', 'https://www.primevideo.com'),
-    app('spotify', 'Spotify', '#1db954', 'com.spotify.tv.android', 'https://open.spotify.com')];
+    app('spotify', 'Spotify', '#1db954', 'com.spotify.tv.android', 'https://open.spotify.com'), app('stremio', 'Stremio', '#5a3fd6', 'com.stremio.one', 'https://web.stremio.com')];
   const state = () => ({
     paired: true, v: D.v, now: Date.now(), today, hm: new Date().toLocaleTimeString('nl-BE', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }),
     screen: { room: 'sun', roomName: 'Sunstone', no: 3, title: 'Welkom, Jason', sub: 'Rest · Create · Be', bg: 'villa-avond', lines: ['Ontbijt van 7:30 tot 10:30', 'Pottery House open tot 22:00', 'Vragen? Open je portaal of spreek ons aan'], personal: true, first: 'Jason', custom: false },

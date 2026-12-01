@@ -27,11 +27,11 @@ body.touch .f:focus{transform:none}
 .card.f:focus,.card.f.kf{transform:scale(1.025)}
 
 /* ===== Home ===== */
-.top{display:flex;justify-content:space-between;align-items:flex-start;height:10rem;flex:none}
-.top .logo{height:9rem}
+.top{display:flex;justify-content:space-between;align-items:flex-start;height:15rem;flex:none}
+.top .logo{height:15rem}
 .clock{text-align:right;line-height:1.2}
-.clock b{display:block;font:300 7.2rem/1 var(--serif);margin-bottom:1rem}
-.clock span{font-size:2.8rem;color:#d9cdb8}
+.clock b{display:block;font:300 10.4rem/1 var(--serif);margin-bottom:1rem}
+.clock span{font-size:3.6rem;color:#d9cdb8}
 .clock .wx{margin-left:1.6rem;color:var(--gold2)}
 .hello{margin-top:auto;padding-bottom:2.6rem}
 .hello .caps{margin-bottom:1.2rem}
