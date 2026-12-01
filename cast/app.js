@@ -114,9 +114,11 @@
   function header(title, stp) {
     return '<div class="hd"><button class="f bk" data-id="back" data-act="back">← ' + esc(t('back')) + '</button><h2>' + esc(title) + '</h2>' + (stp ? '<span class="stp">' + esc(stp) + '</span>' : '<img class="mark" src="/img/logo_a.png" alt="">') + '</div>';
   }
+  function initials(n) { var w = String(n).replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : String(n).slice(0, 1)).toUpperCase(); }
+  /* App als cirkel: het echte icoon van de tv (of een eigen upload) in een rond kader, naam eronder. */
   function appTile(a, idp) {
-    if (a.banner) return '<button class="f app ban" data-id="' + idp + a.id + '" data-act="app" data-arg="' + esc(a.id) + '" aria-label="' + esc(a.name) + '"><img src="' + esc(a.banner) + '" alt="' + esc(a.name) + '"></button>';
-    return '<button class="f app' + (a.icon ? '' : ' c') + '" style="--ac:' + esc(a.color || '#2a221c') + '" data-id="' + idp + a.id + '" data-act="app" data-arg="' + esc(a.id) + '">' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="" loading="lazy">' : '') + '<b>' + esc(a.name) + '</b></button>';
+    var inner = a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : '<i>' + esc(initials(a.name)) + '</i>';
+    return '<button class="f app" data-id="' + idp + a.id + '" data-act="app" data-arg="' + esc(a.id) + '" aria-label="' + esc(a.name) + '"><span class="disc' + (a.icon ? ' ic' : '') + '" style="--ac:' + esc(a.color || '#2a221c') + '">' + inner + '</span><b>' + esc(a.name) + '</b></button>';
   }
 
   var VIEWS = {};
@@ -134,7 +136,7 @@
     return '<div class="top"><img class="logo" src="/img/logo_full.png" alt="Villa Amano"><div class="clock"><b id="ck"></b><span id="dt"></span><span class="wx" id="wx">' + esc(S.wx) + '</span></div></div>' +
       '<div class="hello"><div class="caps">' + esc(t('room')) + ' ' + ('0' + (sc.no || '')).slice(-2) + ' · ' + esc(sc.roomName || '') + '</div><h1>' + esc(title) + '</h1><div class="sub">' + esc(sc.sub || 'Rest · Create · Be') + '</div>' + dep +
       '<div class="strip">' + lines.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' +
-      '<div class="lbl">' + esc(t('watch')) + '</div><div class="row">' + apps.map(function (a) { return appTile(a, 'app-'); }).join('') + '<button class="f app more" data-id="app-all" data-act="go" data-arg="apps"><b>' + esc(t('allApps')) + '</b><small>' + (D.apps || []).length + '</small></button></div>' +
+      '<div class="lbl">' + esc(t('watch')) + '</div><div class="row">' + apps.map(function (a) { return appTile(a, 'app-'); }).join('') + '<button class="f app more" data-id="app-all" data-act="go" data-arg="apps"><span class="disc"><i>' + (D.apps || []).length + '</i></span><b>' + esc(t('allApps')) + '</b></button></div>' +
       '<div class="lbl">' + esc(t('villa')) + '</div><div class="row">' +
       big('bf', 'go-bf', 'ontbijt-classic', t('tBreakfast'), bfSub, !st) + big('villa', 'go', 'villa-poort', t('tVilla'), esc(t('sVilla'))) + big('today', 'go', 'terras', t('tToday'), esc(t('sToday'))) + big('contact', 'go', 'lounge', t('tContact'), esc(t('sContact'))) +
       '</div>' + (S.resetGuided ? '<button class="f staffbtn" data-id="staff" data-act="staff">' + esc(t('staffReset')) + '</button>' : '');
