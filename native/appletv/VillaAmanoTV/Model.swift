@@ -21,7 +21,7 @@ struct TVState: Decodable, Equatable {
 
     struct Screen: Decodable, Equatable { var room: String; var roomName: String; var no: Int; var title: String; var sub: String?; var bg: String?; var lines: [String]?; var first: String?; var custom: Bool? }
     struct Stay: Decodable, Equatable { var from: String; var to: String; var guests: Int; var breakfast: Bool; var depart: Bool }
-    struct TVApp: Decodable, Equatable, Identifiable { var id: String; var name: String; var icon: String; var color: String; var pkg: String?; var scheme: String; var web: String }
+    struct TVApp: Decodable, Equatable, Identifiable { var id: String; var name: String; var icon: String; var banner: String?; var color: String; var pkg: String?; var scheme: String; var web: String }
     struct Menu: Decodable, Equatable, Identifiable {
         var id: String; var name: String; var tag: String?; var price: Double; var items: [String]
         var name_fr: String?; var name_en: String?; var name_de: String?

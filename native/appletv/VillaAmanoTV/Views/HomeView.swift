@@ -95,6 +95,9 @@ struct AppTile: View {
     let app: TVState.TVApp; let action: () -> Void
     var body: some View {
         Button(action: action) {
+            if let b = app.banner, !b.isEmpty, let u = URL(string: b, relativeTo: Store.base) {
+                AsyncImage(url: u) { $0.resizable().scaledToFill() } placeholder: { Color.panel }.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+            } else {
             VStack(spacing: 8) {
                 if !app.icon.isEmpty, let u = URL(string: app.icon, relativeTo: Store.base) {
                     AsyncImage(url: u) { $0.resizable().scaledToFit() } placeholder: { Color.clear }.frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 14))
@@ -103,6 +106,7 @@ struct AppTile: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(LinearGradient(colors: [Color(hex: app.color.isEmpty ? "#2a221c" : app.color), Color(hex: "#140f0c")], startPoint: .top, endPoint: .bottom))
+            }
         }
         .buttonStyle(TileStyle()).frame(height: 136)
     }

@@ -46,6 +46,8 @@ body.touch .f:focus{transform:none}
 .app b{font-weight:400;font-size:3rem;line-height:1.05}
 .app small{font-size:2.8rem;color:var(--muted);line-height:1}
 .app.c{background:linear-gradient(160deg,var(--ac,#2a221c) 0%,#140f0c 120%);border-color:transparent}
+.app.ban{padding:0;background:#000;border-color:transparent}
+.app.ban img{width:100%;height:100%;object-fit:cover;border-radius:0}
 .app.more b{font-family:var(--serif);font-size:3.6rem}
 .big{flex:1;height:19rem;border-radius:1.8rem;overflow:hidden;background:var(--panel) center/cover no-repeat;display:flex;flex-direction:column;justify-content:flex-end;padding:2.2rem 2.6rem;border:.15rem solid var(--line)}
 .big:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(16,13,11,.95) 0%,rgba(16,13,11,.35) 70%,rgba(16,13,11,.15) 100%);border-radius:inherit}

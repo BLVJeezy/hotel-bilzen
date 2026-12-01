@@ -56,20 +56,37 @@ class AmanoBridge(private val act: MainActivity) {
     fun installedApps(): String {
         if (!trusted()) return "[]"
         val seen = LinkedHashMap<String, String>()
+        val banners = HashMap<String, Drawable>()
         for (cat in listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER)) {
             val q = Intent(Intent.ACTION_MAIN).addCategory(cat)
             for (ri in pm.queryIntentActivities(q, 0)) {
                 val p = ri.activityInfo.packageName
                 if (p == act.packageName || seen.containsKey(p)) continue
                 seen[p] = ri.loadLabel(pm).toString()
+                // het officiële tv-logo (16:9) dat de app zelf meelevert, zoals Google TV het toont
+                runCatching { ri.activityInfo.loadBanner(pm) ?: pm.getApplicationBanner(p) }.getOrNull()?.let { banners[p] = it }
             }
         }
         val out = JSONArray()
         for ((p, label) in seen.entries.take(80)) {
             val icon = runCatching { png(pm.getApplicationIcon(p)) }.getOrNull() ?: ""
-            out.put(JSONObject().put("pkg", p).put("label", label).put("icon", icon))
+            val banner = banners[p]?.let { runCatching { bannerJpeg(it) }.getOrNull() } ?: ""
+            out.put(JSONObject().put("pkg", p).put("label", label).put("icon", icon).put("banner", banner))
         }
         return out.toString()
+    }
+
+    /** Banner als JPEG-data-URL (max. ± 20 KB), 320×180 of kleiner. */
+    private fun bannerJpeg(d: Drawable): String {
+        for ((w, q) in listOf(320 to 85, 320 to 70, 240 to 70)) {
+            val h = w * 9 / 16
+            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = Canvas(b); c.drawColor(android.graphics.Color.BLACK); d.setBounds(0, 0, w, h); d.draw(c)
+            val o = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, q, o); b.recycle()
+            val s = Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)
+            if (s.length < 26_000) return "data:image/jpeg;base64,$s"
+        }
+        return ""
     }
 
     private fun png(d: Drawable): String {

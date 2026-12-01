@@ -115,6 +115,7 @@
     return '<div class="hd"><button class="f bk" data-id="back" data-act="back">← ' + esc(t('back')) + '</button><h2>' + esc(title) + '</h2>' + (stp ? '<span class="stp">' + esc(stp) + '</span>' : '<img class="mark" src="/img/logo_a.png" alt="">') + '</div>';
   }
   function appTile(a, idp) {
+    if (a.banner) return '<button class="f app ban" data-id="' + idp + a.id + '" data-act="app" data-arg="' + esc(a.id) + '" aria-label="' + esc(a.name) + '"><img src="' + esc(a.banner) + '" alt="' + esc(a.name) + '"></button>';
     return '<button class="f app' + (a.icon ? '' : ' c') + '" style="--ac:' + esc(a.color || '#2a221c') + '" data-id="' + idp + a.id + '" data-act="app" data-arg="' + esc(a.id) + '">' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="" loading="lazy">' : '') + '<b>' + esc(a.name) + '</b></button>';
   }
 

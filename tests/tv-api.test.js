@@ -100,8 +100,8 @@ async function test(name, fn) { try { await fn(); results.push(['✓', name]); }
   });
   await test('echt app-icoon van de tv wordt automatisch gebruikt (zelfde pakket)', async () => {
     const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-    await tv('tv-apps-report', { list: [{ pkg: 'com.google.android.youtube.tv', label: 'YouTube', icon: png }] });
-    const yt = (await tv('tv-state')).body.apps.find(x => x.id === 'youtube'); assert.ok(yt.icon && yt.icon.includes('tv-icon'));
+    await tv('tv-apps-report', { list: [{ pkg: 'com.google.android.youtube.tv', label: 'YouTube', icon: png, banner: 'data:image/png;base64,' + png }] });
+    const yt = (await tv('tv-state')).body.apps.find(x => x.id === 'youtube'); assert.ok(yt.icon && yt.icon.includes('tv-icon')); assert.ok(yt.banner && yt.banner.includes('tv-icon'), 'banner');
     const A = (await staff('tv-apps-get')).body; assert.ok(A.apps.find(x => x.id === 'youtube').deviceIcon);
   });
   await test('12 · kamer resetten: vlag → tv bevestigt → gelogd', async () => {

@@ -316,12 +316,12 @@ function stayFor(G, room, t) {
 }
 const iconUrl = h => (h ? '/api/ops?a=tv-icon&h=' + h : '');
 // icoon: eigen upload, anders het echte app-icoon dat een Google TV doorgaf (zelfde pakket)
-function installedIcons(I) { const m = {}; Object.values((I && I.rooms) || {}).forEach(r => (r.list || []).forEach(x => { if (x.icon && !m[x.pkg]) m[x.pkg] = x.icon; })); return m; }
+function installedIcons(I, k = 'icon') { const m = {}; Object.values((I && I.rooms) || {}).forEach(r => (r.list || []).forEach(x => { if (x[k] && !m[x.pkg]) m[x.pkg] = x[k]; })); return m; }
 function appsFor(A, room, platform, I) {
-  const ic = installedIcons(I);
+  const ic = installedIcons(I), bn = installedIcons(I, 'banner');
   return (A.apps || []).filter(x => x.active && (x.rooms === 'all' || (Array.isArray(x.rooms) && x.rooms.includes(room))))
     .sort((x, y) => (x.order || 0) - (y.order || 0))
-    .map(x => ({ id: x.id, name: x.name, icon: iconUrl(x.icon || ic[x.android.tv] || ic[x.android.phone]), color: x.color || '', pkg: platform === 'android-mobile' ? (x.android.phone || x.android.tv) : (x.android.tv || x.android.phone), scheme: x.appleScheme || '', web: x.web || '' }));
+    .map(x => ({ id: x.id, name: x.name, icon: iconUrl(x.icon || ic[x.android.tv] || ic[x.android.phone]), banner: x.icon ? '' : iconUrl(bn[x.android.tv] || bn[x.android.phone]), color: x.color || '', pkg: platform === 'android-mobile' ? (x.android.phone || x.android.tv) : (x.android.tv || x.android.phone), scheme: x.appleScheme || '', web: x.web || '' }));
 }
 async function saveIcon(dataUrl) {
   const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
@@ -471,7 +471,8 @@ module.exports = async (req, res) => {
         for (const x of (Array.isArray(b.list) ? b.list : []).slice(0, 80)) {
           const pkg = clean(x.pkg, 120); if (!PKG.test(pkg) || pkg === 'be.villaamano.tv') continue;
           const icon = x.icon && String(x.icon).length < 28000 ? await saveIcon(/^data:/.test(x.icon) ? x.icon : 'data:image/png;base64,' + x.icon) : '';
-          list.push({ pkg, label: clean(x.label, 60) || pkg, icon });
+          const banner = x.banner && String(x.banner).length < 28000 ? await saveIcon(x.banner) : '';
+          list.push({ pkg, label: clean(x.label, 60) || pkg, icon, banner });
         }
         await mutate('tvinstalled', d => { d.rooms = d.rooms || {}; d.rooms[room] = { t: Date.now(), list }; });
         return send(res, 200, { ok: true, n: list.length });
