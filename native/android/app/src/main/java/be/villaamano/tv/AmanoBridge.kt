@@ -46,7 +46,7 @@ class AmanoBridge(private val act: MainActivity) {
                 if (fallbackUrl.startsWith("https://")) Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)) else null,
             )
             for (i in tries) {
-                if (runCatching { act.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return@runOnUiThread
+                if (runCatching { act.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) { act.returnHome = true; return@runOnUiThread }
             }
         }
     }

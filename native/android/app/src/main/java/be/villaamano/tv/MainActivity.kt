@@ -31,6 +31,8 @@ class MainActivity : ComponentActivity() {
     private var offline = false
     /** Huidige pagina, bijgehouden voor de brug (die draait op een eigen thread). */
     @Volatile var pageUrl: String = ""
+    /** Gezet als we een andere app openden: bij terugkomen altijd naar het Villa Amano-hoofdscherm. */
+    @Volatile var returnHome = false
 
     val platform: String by lazy {
         if (packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) "android-tv" else "android-mobile"
@@ -111,6 +113,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         hideSystemUi()
         web.onResume()
+        if (returnHome) { returnHome = false; web.evaluateJavascript("while (window.amanoBack && window.amanoBack()) {}", null) }
         web.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null)
     }
 
