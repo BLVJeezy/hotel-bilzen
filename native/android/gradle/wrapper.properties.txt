@@ -1,0 +1,2 @@
+Genereer de Gradle-wrapper eenmalig met:  gradle wrapper --gradle-version 8.11.1
+(of open de map in Android Studio, dat doet het automatisch)

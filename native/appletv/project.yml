@@ -1,0 +1,31 @@
+# Villa Amano TV · Apple TV. Genereer het Xcode-project met:  brew install xcodegen && xcodegen generate
+name: VillaAmanoTV
+options:
+  bundleIdPrefix: be.villaamano
+  deploymentTarget:
+    tvOS: "17.0"
+targets:
+  VillaAmanoTV:
+    type: application
+    platform: tvOS
+    sources: [VillaAmanoTV]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: be.villaamano.tv
+        PRODUCT_NAME: Villa Amano
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.9"
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
+        TARGETED_DEVICE_FAMILY: "3"
+        DEVELOPMENT_TEAM: ""          # vul je Apple Developer Team ID in
+    info:
+      path: VillaAmanoTV/Info.plist
+      properties:
+        CFBundleDisplayName: Villa Amano
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arm64]
+        UIUserInterfaceStyle: Dark
+        UIAppFonts: [CormorantGaramond.ttf, Jost.ttf]
+        LSApplicationQueriesSchemes: [nflx, youtube, disneyplus, aiv, spotify, vrtmax, streamz, goplay]
+        ITSAppUsesNonExemptEncryption: false

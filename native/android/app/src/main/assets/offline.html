@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Villa Amano</title>
+<style>
+@font-face{font-family:C;src:url(fonts/cormorant-garamond.woff2) format('woff2');font-weight:300 700}
+@font-face{font-family:J;src:url(fonts/jost.woff2) format('woff2');font-weight:300 600}
+html{font-size:min(calc(100vw / 192),calc(100vh / 108))}
+html,body{margin:0;height:100%;background:#100d0b;color:#efe6d6;font-family:J,sans-serif;font-weight:300;cursor:none;overflow:hidden}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3rem}
+img{height:18rem}
+h1{font:300 8rem/1 C,serif;margin:0}
+p{font-size:3rem;color:#a99b88;margin:0}
+small{font-size:2.8rem;color:#e6b866;letter-spacing:.3em;text-transform:uppercase}
+</style></head><body><main>
+<img src="logo_full.png" alt="Villa Amano">
+<h1 id="t">Even geen verbinding</h1>
+<p id="p">We proberen het elke 30 seconden opnieuw.</p>
+<small>Rest · Create · Be</small>
+</main>
+<script>
+var T={fr:['Pas de connexion','Nouvel essai toutes les 30 secondes.'],en:['No connection right now','We try again every 30 seconds.'],de:['Gerade keine Verbindung','Neuer Versuch alle 30 Sekunden.']};
+var l=(navigator.language||'nl').slice(0,2);if(T[l]){document.getElementById('t').textContent=T[l][0];document.getElementById('p').textContent=T[l][1]}
+var u=new URLSearchParams(location.search).get('u');
+setInterval(function(){if(u&&navigator.onLine!==false)location.href=u},30000);
+window.addEventListener('online',function(){if(u)location.href=u});
+</script></body></html>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Villa Amano</string>
+    <string name="admin_label">Villa Amano · tv-beheer</string>
+    <string name="admin_desc">Wist app-logins tussen twee verblijven en houdt Villa Amano als beginscherm.</string>
+</resources>
