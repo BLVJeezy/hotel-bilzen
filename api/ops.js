@@ -85,6 +85,15 @@ async function load(name) {
   const text = await new Response(r.stream).text();
   return { data: JSON.parse(text || '{}'), etag: r.blob.etag };
 }
+// Korte cache per serverinstantie, alleen voor de tv's (die vragen elke 15 s): spaart Blob-leesacties.
+const CACHE = {};
+async function loadC(name, ttl) {
+  const c = CACHE[name];
+  if (c && Date.now() - c.t < ttl) return { data: JSON.parse(JSON.stringify(c.data)), etag: c.etag };
+  const r = await load(name);
+  CACHE[name] = { data: JSON.parse(JSON.stringify(r.data)), etag: r.etag, t: Date.now() };
+  return r;
+}
 async function save(name, data, etag) {
   if (!hasStore()) { mem[name] = { data }; return; }
   const opts = { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 };
@@ -97,7 +106,7 @@ async function mutate(name, fn) {
     let cur = etag;
     if (hasStore() && etag) { try { const h = await blob.head(`ops/${name}.json`); cur = h && h.etag; } catch (e) { cur = null; } }
     const out = await fn(data);
-    try { await save(name, data, cur); return out; }
+    try { await save(name, data, cur); CACHE[name] = { data: JSON.parse(JSON.stringify(data)), etag: null, t: Date.now() }; return out; }
     catch (e) { if (e && e.name === 'BlobPreconditionFailedError') { await new Promise(r => setTimeout(r, 80 * (i + 1) + Math.random() * 120)); continue; } throw e; }
   }
   throw new Error('Even druk, probeer opnieuw.');
@@ -408,7 +417,9 @@ module.exports = async (req, res) => {
       return send(res, 200, { code, secret: secretTv });
     }
     if (a === 'tv-state') {
-      const h = tvHash(req.headers['x-tv'] || ''); const { data: T } = await load('tv');
+      const h = tvHash(req.headers['x-tv'] || ''); let { data: T } = await loadC('tv', 8000);
+      const known = X => ROOMS.some(r => ((X.rooms || {})[r] || {}).h === h) || Object.values(X.pending || {}).some(p => p.h === h);
+      if (!known(T)) { T = (await load('tv')).data; CACHE.tv = { data: JSON.parse(JSON.stringify(T)), etag: null, t: Date.now() }; } // nooit een tv vergeten door een oude cache
       const room = ROOMS.find(r => ((T.rooms || {})[r] || {}).h === h);
       if (!room) { const pc = Object.keys(T.pending || {}).find(k => T.pending[k].h === h && T.pending[k].t > Date.now() - 15 * 60e3); return send(res, 200, pc ? { paired: false, code: pc } : { paired: false, expired: true }); }
       const R0 = T.rooms[room], plat = PLATFORMS.includes(req.headers['x-tv-platform']) ? req.headers['x-tv-platform'] : 'web', ver = clean(req.headers['x-tv-version'], 20);
@@ -417,7 +428,7 @@ module.exports = async (req, res) => {
       // oude /tv-pagina vraagt alleen het scherm
       if (!req.headers['x-tv-platform']) return send(res, 200, { paired: true, v: T.v || 0, screen: tvScreen(T, room) });
       const t = today();
-      const [{ data: G }, { data: A }, { data: M }, { data: O }, { data: AG }, { data: I }] = await Promise.all(['guests', 'tvapps', 'menus', 'orders', 'agenda', 'tvinstalled'].map(n => load(n)));
+      const [{ data: G }, { data: A }, { data: M }, { data: O }, { data: AG }, { data: I }] = await Promise.all([['guests', 30000], ['tvapps', 15000], ['menus', 60000], ['orders', 4000], ['agenda', 300000], ['tvinstalled', 300000]].map(([n, ttl]) => loadC(n, ttl)));
       const R = T.rooms[room], D = T.def || {}, st = stayFor(G, room, t);
       const stay = st ? { from: st.from, to: st.to, guests: st.guests || 1, breakfast: !!(st.extras && st.extras.ontbijt), depart: st.to === t } : null;
       const ord = st ? O.orders.filter(o => o.reservationId === st.id && o.status !== 'geannuleerd' && o.date >= t).sort((x, y) => (x.date + x.time < y.date + y.time ? -1 : 1))[0] : null;
@@ -439,7 +450,7 @@ module.exports = async (req, res) => {
     }
     // ===== tv: acties met het tv-geheim =====
     if (/^tv-(order|lang|apps-report|reset-done|pin)$/.test(a) && req.method === 'POST') {
-      const { data: T } = await load('tv'); const room = tvRoomOf(T, req);
+      let { data: T } = await loadC('tv', 8000); if (!tvRoomOf(T, req)) T = (await load('tv')).data; const room = tvRoomOf(T, req);
       if (!room) return send(res, 401, { error: 'Tv niet gekoppeld' });
       const b = await body(req);
       if (a === 'tv-order') {
@@ -485,7 +496,7 @@ module.exports = async (req, res) => {
     }
     if (a === 'tv-icon') {
       const h = String(url.searchParams.get('h') || ''); if (!/^[0-9a-f]{20}$/.test(h)) return send(res, 404, { error: 'nf' });
-      const { data } = await load('tvicons'); const d = (data.icons || {})[h];
+      const { data } = await loadC('tvicons', 600000); const d = (data.icons || {})[h];
       if (!d) return send(res, 404, { error: 'nf' });
       const m = /^data:(image\/\w+);base64,(.*)$/.exec(d);
       res.statusCode = 200; res.setHeader('content-type', m[1]); res.setHeader('cache-control', 'public, max-age=31536000, immutable');
