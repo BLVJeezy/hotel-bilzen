@@ -1,0 +1,85 @@
+# Villa Amano TV · bouwt de Android-app (Google TV) op GitHub en zet hem op www.villa-amano.be/cast/app.apk.
+# Eenmalig nodig: de vier ANDROID_*-secrets (zie native/android/maak-sleutel.sh).
+name: TV-app (APK)
+
+on:
+  push:
+    branches: [main, claude/villa-amano-tv-v2]
+    paths: ['native/android/**', '.github/workflows/tv-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tv-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Ondertekensleutel klaarzetten
+        id: ks
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "Geen ANDROID_KEYSTORE_BASE64-secret: ik bouw een test-APK (debug) zonder die online te zetten."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$KS_PASS"
+            echo "keyAlias=$KS_ALIAS"
+            echo "keyPassword=${KS_KEYPASS:-$KS_PASS}"
+          } > native/android/keystore.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Bouwen
+        working-directory: native/android
+        run: |
+          if [ "${{ steps.ks.outputs.signed }}" = "true" ]; then
+            gradle --no-daemon assembleRelease -PversionCode=$VERSION_CODE
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app.apk"
+          else
+            gradle --no-daemon assembleDebug -PversionCode=$VERSION_CODE
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app.apk"
+          fi
+          rm -f keystore.properties
+
+      - name: APK als download bewaren
+        uses: actions/upload-artifact@v4
+        with:
+          name: villa-amano-tv-${{ github.run_number }}${{ steps.ks.outputs.signed == 'true' && '' || '-debug' }}
+          path: ${{ runner.temp }}/app.apk
+
+      - name: Online zetten (cast/app.apk + version.json)
+        if: steps.ks.outputs.signed == 'true'
+        run: |
+          cp "$RUNNER_TEMP/app.apk" cast/app.apk
+          printf '{ "versionCode": %s, "versionName": "1.0.%s", "apk": "/cast/app.apk" }\n' "$VERSION_CODE" "$VERSION_CODE" > cast/version.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cast/app.apk cast/version.json
+          git commit -m "TV-app: APK 1.0.$VERSION_CODE [skip ci]" || exit 0
+          git push

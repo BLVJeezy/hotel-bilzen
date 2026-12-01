@@ -13,7 +13,19 @@ logins wissen en na het opstarten zelf openen.
 | `assets/offline.html` | Villa Amano-scherm zonder internet, probeert elke 30 s opnieuw |
 | `setup-tv.sh` | Installatie van één tv in één commando |
 
-## Bouwen
+## Bouwen zonder Android Studio (aanbevolen)
+
+GitHub bouwt de APK zelf met `.github/workflows/tv-apk.yml`:
+
+1. Eenmalig op je Mac, in de repo: `bash native/android/maak-sleutel.sh` (maakt de ondertekensleutel in
+   `~/Villa-Amano-sleutel/` en zet hem als vier GitHub-secrets).
+2. Push. Bij elke wijziging in `native/android/` bouwt GitHub een getekende APK, zet hem in `cast/app.apk`
+   en `cast/version.json` (oplopend versienummer) en commit dat. Vercel zet hem online; de tv's updaten zichzelf.
+3. De APK staat ook als download onder Actions → de laatste run → Artifacts.
+
+Zonder secrets bouwt GitHub alleen een test-APK (debug) als download, en zet die niet online.
+
+## Bouwen op je eigen computer
 
 Vereist: Android Studio (Ladybug of nieuwer) of JDK 17 + Android SDK 35.
 

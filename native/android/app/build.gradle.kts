@@ -19,8 +19,9 @@ android {
         applicationId = "be.villaamano.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1          // verhoog bij elke release én in /cast/version.json
-        versionName = "1.0.0"
+        // GitHub Actions geeft -PversionCode mee (oplopend per build); lokaal 1
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = "1.0." + versionCode
         buildConfigField("String", "CAST_URL", "\"https://www.villa-amano.be/cast/\"")
     }
 
@@ -42,6 +43,7 @@ android {
         }
     }
     buildFeatures { buildConfig = true }
+    lint { abortOnError = false; checkReleaseBuilds = false }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }

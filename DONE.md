@@ -31,7 +31,7 @@ Branch: `claude/villa-amano-tv-v2` (bovenop `main` van BLVJeezy/hotel-bilzen). P
 
 ## Niet hier te doen
 
-- **APK bouwen:** de Android SDK kan in deze omgeving niet gedownload worden. Bouwen: `native/android/README.md` (4 commando's). Tot dan bestaat `cast/app.apk` nog niet.
+- **APK bouwen:** gebeurt op GitHub (`.github/workflows/tv-apk.yml`) zodra de branch gepusht is en `native/android/maak-sleutel.sh` één keer gedraaid heeft. De Kotlin-code is hier niet gecompileerd (Android-tools niet bereikbaar): de eerste GitHub-run is ook de eerste compilatie.
 - **Apple TV:** bouwen vraagt een Mac met Xcode: `native/appletv/README.md`.
 
 ## Apparaattests voor Jason
@@ -42,7 +42,7 @@ Branch: `claude/villa-amano-tv-v2` (bovenop `main` van BLVJeezy/hotel-bilzen). P
 3. Bestel met de pijltjes een ontbijt. Controleer: Bestellingen toont "via tv", staff-mail "Ontbijt VA-… via tv" komt binnen.
 
 **B · Google TV Streamer**
-1. Bouw de APK, zet hem als `cast/app.apk`, deploy.
+1. Draai `bash native/android/maak-sleutel.sh`, push de branch en wacht tot Actions → "TV-app (APK)" groen is.
 2. Nieuwe Streamer: reset, wifi, **niet** inloggen met Google, ontwikkelaarsopties + netwerk-debugging aan.
 3. Op je laptop: `cd native/android && ./setup-tv.sh <ip-van-de-tv>` (antwoord "j" op de launcher-vraag alleen op deze eerste testtv).
 4. Log in met het gedeelde Villa Amano Google-account, installeer Netflix, YouTube, Disney+, Prime Video, Spotify. Slaapstand 4 u, HDMI-CEC aan.
