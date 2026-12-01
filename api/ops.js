@@ -130,11 +130,64 @@ const enc = v => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv(
 const dec = v => { if (!v || !String(v).startsWith('enc:')) return v || ''; try { const b = Buffer.from(String(v).slice(4), 'base64url'), d = crypto.createDecipheriv('aes-256-gcm', encKey(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); } catch (e) { return ''; } };
 const mcfg = C => ({ ...(C.mail || {}), key: dec((C.mail || {}).key) });
 const mollieKey = C => process.env.MOLLIE_API_KEY || dec((C.biz || {}).mollieKey) || '';
+// ---------- deur (Salto via Seam) ----------
+// Env: SEAM_API_KEY (verplicht), SEAM_DEVICE_ID (optioneel: anders het eerste slot dat online codes kan programmeren).
+// Code geldig van check-in 15:00 tot check-out 11:00 (Brusselse tijd).
+const seamOn = () => !!process.env.SEAM_API_KEY;
+async function seam(path, payload) {
+  const r = await fetch('https://connect.getseam.com/' + path, { method: 'POST', headers: { authorization: 'Bearer ' + process.env.SEAM_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify(payload || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'Seam ' + r.status);
+  return j;
+}
+function bxlIso(date, hhmm) {
+  // offset van Europe/Brussels op die dag (+01:00 of +02:00)
+  const probe = new Date(date + 'T12:00:00Z');
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', timeZoneName: 'shortOffset' }).formatToParts(probe).find(x => x.type === 'timeZoneName');
+  const m = /GMT([+-]\d+)/.exec(p ? p.value : ''); const h = m ? +m[1] : 1;
+  return `${date}T${hhmm}:00${h >= 0 ? '+' : '-'}${String(Math.abs(h)).padStart(2, '0')}:00`;
+}
+async function doorDevice() {
+  if (process.env.SEAM_DEVICE_ID) return process.env.SEAM_DEVICE_ID;
+  const j = await seam('devices/list', {});
+  const d = (j.devices || []).find(x => (x.can_program_online_access_codes || (x.capabilities_supported || []).includes('access_code'))) || (j.devices || [])[0];
+  if (!d) throw new Error('Geen slot gevonden in Seam');
+  return d.device_id;
+}
+async function ensureDoorCode(rid) {
+  if (!seamOn()) return null;
+  const { data: G } = await load('guests');
+  const r = G.reservations.find(x => x.id === rid);
+  if (!r || r.kind !== 'room' || r.status === 'geannuleerd' || (r.door && r.door.id)) return r && r.door;
+  const device_id = await doorDevice();
+  const j = await seam('access_codes/create', { device_id, name: `Villa Amano ${r.id}`.slice(0, 40), starts_at: bxlIso(r.from, '15:00'), ends_at: bxlIso(r.to, '11:00') });
+  const ac = j.access_code || {};
+  const door = { id: ac.access_code_id, code: ac.code || null, device: device_id, from: bxlIso(r.from, '15:00'), to: bxlIso(r.to, '11:00'), t: Date.now() };
+  await mutate('guests', d => { const x = d.reservations.find(y => y.id === rid); if (x) x.door = door; });
+  await addLog(null, `Deurcode aangemaakt · ${rid} · ${r.guestName}`);
+  return door;
+}
+async function refreshDoorCode(r) {
+  // Seam kan de code asynchroon aanmaken: haal hem op als hij nog ontbreekt
+  if (!seamOn() || !r.door || !r.door.id || r.door.code) return r.door;
+  const j = await seam('access_codes/get', { access_code_id: r.door.id }).catch(() => null);
+  const code = j && j.access_code && j.access_code.code;
+  if (code) await mutate('guests', d => { const x = d.reservations.find(y => y.id === r.id); if (x && x.door) x.door.code = code; });
+  return { ...r.door, code: code || null };
+}
+async function removeDoorCode(r) {
+  if (!seamOn() || !r || !r.door || !r.door.id) return;
+  await seam('access_codes/delete', { access_code_id: r.door.id }).catch(() => null);
+  await mutate('guests', d => { const x = d.reservations.find(y => y.id === r.id); if (x && x.door) x.door.removed = Date.now(); });
+}
+// gast ziet de code pas op de dag van aankomst, tot vertrek
+const doorView = (r, t) => !r.door || r.door.removed ? null : (r.from <= t && r.to >= t ? { code: r.door.code || null, from: r.door.from, to: r.door.to } : { pending: true, from: r.door.from });
 async function syncPayment(C, pid) {
   const p = await mollie(C, 'payments/' + pid);
   const rid = p.metadata && p.metadata.rid; let nm = '';
   await mutate('guests', d => { const r = d.reservations.find(x => x.id === rid); if (!r) return; nm = r.guestName; r.payments = r.payments || []; let q = r.payments.find(x => x.mollieId === pid); if (!q) { q = { id: pid, mollieId: pid, amount: +p.amount.value, method: 'online', t: Date.now() }; r.payments.push(q); } q.status = p.status === 'paid' ? 'paid' : p.status; if (p.status === 'paid') { q.t = Date.now(); q.method = 'online · ' + (p.method || 'Mollie'); } });
   if (p.status === 'paid') await addLog(null, `Online betaling ontvangen · ${rid} · € ${p.amount.value} · ${nm}`);
+  if (p.status === 'paid' && rid) await ensureDoorCode(rid).catch(e => addLog(null, `Deurcode mislukt · ${rid} · ${e.message}`));
   return p.status;
 }
 async function mollie(C, path, opts = {}) {
@@ -637,7 +690,7 @@ module.exports = async (req, res) => {
         if (!g) return send(res, 401, { error: 'Log opnieuw in' });
         return send(res, 200, {
           me: { name: g.name, email: g.email, phone: g.phone, memberships: g.memberships || {}, memberNo: 'VA-' + g.id.slice(0, 6).toUpperCase(), qr: qrCode('M', g.id) },
-          reservations: G.reservations.filter(r => r.guestId === gid).map(r => ({ ...r, pay: (({ total, paid, due, deposit }) => ({ total, paid, due, deposit }))(BZ.totals(C0, r)), inv: '/factuur?id=' + r.id + '&k=' + invKey(r.id), qr: qrCode('R', r.id), valid: validity(r), lastScan: (r.scans || [])[0] || null, extraTotal: (r.charges || []).reduce((n, c) => n + c.amount, 0) })).sort((x, y) => ((x.from || x.date) < (y.from || y.date) ? -1 : 1)),
+          reservations: G.reservations.filter(r => r.guestId === gid).map(r => ({ ...r, door: doorView(r, today()), pay: (({ total, paid, due, deposit }) => ({ total, paid, due, deposit }))(BZ.totals(C0, r)), inv: '/factuur?id=' + r.id + '&k=' + invKey(r.id), qr: qrCode('R', r.id), valid: validity(r), lastScan: (r.scans || [])[0] || null, extraTotal: (r.charges || []).reduce((n, c) => n + c.amount, 0) })).sort((x, y) => ((x.from || x.date) < (y.from || y.date) ? -1 : 1)),
           requests: G.requests.filter(r => r.guestId === gid).slice(0, 30),
           orders: O.orders.filter(o => o.guestId === gid).slice(0, 30), plans: PLANS, today: today(), payOnline: !!mollieKey(C0), depositPct: BZ.biz(C0).deposit,
         });
@@ -681,6 +734,14 @@ module.exports = async (req, res) => {
         if (kind === 'room' && r.from <= today()) { try { await tvSync(); } catch (e) {} }
         await sendMail('reservation', g, r);
         return send(res, 200, { ok: true, reservation: r });
+      }
+      if (a === 'g-door') {
+        const { data: G } = await load('guests');
+        const r = G.reservations.find(x => x.id === b.id && x.guestId === gid);
+        if (!r) return send(res, 404, { error: 'Reservatie niet gevonden' });
+        const t = today(); if (!(r.from <= t && r.to >= t)) return send(res, 200, { door: doorView(r, t) });
+        const d = await refreshDoorCode(r).catch(() => r.door);
+        return send(res, 200, { door: doorView({ ...r, door: d }, t) });
       }
       if (a === 'g-pay-sync') {
         const { data: C } = await load('config');
@@ -760,6 +821,7 @@ module.exports = async (req, res) => {
         if (out === 'nf') return send(res, 404, { error: 'Niet gevonden' });
         if (out === 'late') return send(res, 400, { error: 'Annuleren kan tot 48 uur vooraf. Neem contact met ons op.' });
         if (out.kind === 'room') await mutate('calendar', d => { d.entries = d.entries.filter(x => x.ref !== out.id); });
+        if (out.kind === 'room') await removeDoorCode(out);
         if (out.kind === 'room' && out.from <= today()) { try { await tvSync(); } catch (e) {} }
         await addLog({ name: out.guestName }, `Reservatie ${out.id} geannuleerd door gast`);
         { const { data: Gx } = await load('guests'); const gg = Gx.guests.find(x => x.id === gid); if (gg) await sendMail('cancelled', gg, out); }
@@ -860,6 +922,20 @@ module.exports = async (req, res) => {
       const list = G.reservations.filter(r => r.status !== 'geannuleerd').sort((x, y) => ((x.from || x.date) < (y.from || y.date) ? 1 : -1)).slice(0, 150)
         .map(r => { const T = BZ.totals(C, r); return { id: r.id, kind: r.kind, guestName: r.guestName, roomName: r.roomName, title: r.title, from: r.from, to: r.to, date: r.date, total: T.total, paid: T.paid, due: T.due, invoiceNo: r.invoiceNo || null, invoiceMailed: r.invoiceMailed || null, bill: r.bill || null, adjust: r.adjust || [], vats: [BZ.biz(C).vatLogies, BZ.biz(C).vatFood, BZ.biz(C).vatOther], inv: '/factuur?id=' + r.id + '&k=' + invKey(r.id), payments: (r.payments || []).filter(p => p.status === 'paid') }; });
       return send(res, 200, { list });
+    }
+    if (a === 'door-list') {
+      if (!can(u, 'guests')) return send(res, 403, { error: 'Geen toegang' });
+      const { data: G } = await load('guests'); const t = today();
+      const list = G.reservations.filter(r => r.kind === 'room' && r.status !== 'geannuleerd' && r.to >= t).sort((x, y) => (x.from < y.from ? -1 : 1)).slice(0, 60)
+        .map(r => ({ id: r.id, guestName: r.guestName, roomName: r.roomName, from: r.from, to: r.to, door: r.door ? { code: r.door.code || null, from: r.door.from, to: r.door.to, removed: r.door.removed || null } : null }));
+      return send(res, 200, { seam: seamOn(), list });
+    }
+    if (a === 'door-create' && req.method === 'POST') {
+      if (!can(u, 'guests')) return send(res, 403, { error: 'Geen toegang' });
+      if (!seamOn()) return send(res, 400, { error: 'Deurkoppeling (Seam) is nog niet ingesteld' });
+      const b = await body(req);
+      try { const d = await ensureDoorCode(String(b.id || '')); return send(res, 200, { ok: true, door: d }); }
+      catch (e) { return send(res, 502, { error: 'Deurcode maken mislukt: ' + e.message }); }
     }
     if (a === 'biz-get') {
       if (u.role !== 'owner') return send(res, 403, { error: 'Geen toegang' });

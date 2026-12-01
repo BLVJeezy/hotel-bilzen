@@ -337,6 +337,7 @@ function vHome(){const t=D.today,rs=D.reservations.filter(r=>r.status!=='geannul
  const acts=rs.filter(r=>r.kind!=='room'&&r.date>=t).slice(0,3);
  const h=new Date().getHours(),hi=h<12?'Goedemorgen':h<18?'Goedemiddag':'Goedenavond';
  let x=`<div class="hello"><h1>${hi}, ${esc(D.me.name.split(' ')[0])}</h1></div>`;
+ if(stay&&stay.door){const dv=stay.door;if(dv.code)x+=`<div class="ok" style="flex-direction:column;align-items:flex-start;gap:4px"><span class="caps">Je deurcode · ${esc(KN(stay))}</span><b style="font-size:34px;letter-spacing:.18em">${esc(dv.code)}</b><span style="color:var(--muted);font-size:13px">Geldig tot ${nice(stay.to)} 11:00. Hou hem voor jezelf.</span></div>`;else if(dv.pending)x+=`<div class="ok"><svg><use href="#i-check"/></svg><div><b>Je deurcode is klaar</b><br><span style="color:var(--muted);font-size:13px">Hij verschijnt hier op ${nice(stay.from)} vanaf 15:00.</span></div></div>`;else{x+=`<div class="ok"><div><b>Je deurcode wordt aangemaakt…</b></div></div>`;api('g-door',{id:stay.id}).then(j=>{if(j&&j.door&&j.door.code)reload()}).catch(()=>{})}}
  if(nr)x+=`<div class="ok"><svg><use href="#i-check"/></svg><div><b>Geboekt!</b><br><span style="color:var(--muted);font-size:13px">${esc(KN(nr))} · ${nr.kind==='room'?nice(nr.from)+' → '+nice(nr.to):nice(nr.date)}</span></div></div>`;
  x+=`<div class="sg"><div class="sgl">`;
  if(stay){const r=R[stay.room],ph=phaseOf(stay),dl=days(t,stay.from),due=stay.pay?stay.pay.due:0;
