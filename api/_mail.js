@@ -53,6 +53,7 @@ function resRows(r) {
 
 module.exports = {
   use(c) { CFG = c || {}; },
+  capture(fn) { SENDER = fn || null; }, // alleen voor tests: vangt mails op in plaats van ze te versturen
   status() { return { on: !!(process.env.RESEND_API_KEY || CFG.key), from: FROM(), replyTo: REPLY(), notify: staff(), reviewUrl: CFG.reviewUrl || '' }; },
   test(to) { const t = 'Test van Villa Amano'; return send(to, t, layout(t, 'E-mails vanuit de website werken. Gasten krijgen voortaan een bevestiging bij account, reservatie, annulatie en ontbijt.', null, ['Open de website', SITE]), text(t)); },
   welcome(g) {
