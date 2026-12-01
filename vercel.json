@@ -8,9 +8,39 @@
     {
       "source": "/ontbijt",
       "destination": "/ontbijt.html"
+    },
+    {
+      "source": "/cast",
+      "destination": "/cast/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/cast/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/cast/app.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"villa-amano-tv.apk\""
+        }
+      ]
+    },
     {
       "source": "/vid/(.*)",
       "headers": [
@@ -113,6 +143,16 @@
       ],
       "destination": "https://www.villa-amano.be/:path*",
       "permanent": true
+    },
+    {
+      "source": "/tv",
+      "destination": "/cast",
+      "permanent": false
+    },
+    {
+      "source": "/tv/",
+      "destination": "/cast",
+      "permanent": false
     }
   ]
 }

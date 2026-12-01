@@ -220,7 +220,7 @@ const tvHash = s => crypto.createHash('sha256').update('tv:' + String(s)).digest
 const tvBg = v => { v = String(v || ''); return TV_IMGS.includes(v) ? v : /^https:\/\/[^\s"'<>]{8,300}$/.test(v) ? v : ''; };
 function tvScreen(T, room) {
   const D = T.def || {}, R = (T.rooms || {})[room] || {}, o = R.override || {}, name = (R.manual && R.manual.name) || (R.auto && String(R.auto.name || '').trim().split(/\s+/)[0]) || '';
-  return { room, roomName: ROOM_NAMES[room], no: ROOMS.indexOf(room) + 1, title: o.title || (name ? String(D.greetingGuest || 'Welkom, {naam}').replace('{naam}', name) : D.greeting || 'Welkom'), sub: o.sub || D.sub || '', bg: tvBg(o.bg) || tvBg(D.bg) || 'villa-avond', lines: (D.lines || []).slice(0, 4), personal: !!name };
+  return { room, roomName: ROOM_NAMES[room], no: ROOMS.indexOf(room) + 1, title: o.title || (name ? String(D.greetingGuest || 'Welkom, {naam}').replace('{naam}', name) : D.greeting || 'Welkom'), sub: o.sub || D.sub || '', bg: tvBg(o.bg) || tvBg(D.bg) || 'villa-avond', lines: (D.lines || []).slice(0, 4), personal: !!name, first: name, custom: !!o.title };
 }
 // Enige plek waar een gast aan een tv gekoppeld wordt. Nu gevoed door onze eigen reservaties; later door Mews (check-in / check-out).
 async function tvSync() {
