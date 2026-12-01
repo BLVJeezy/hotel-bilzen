@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Villa Amano</string>
+    <string name="admin_description">Lets Villa Amano reset the streaming apps on this TV between guests.</string>
+</resources>
