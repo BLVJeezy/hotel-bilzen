@@ -88,10 +88,17 @@ module.exports = {
     const rows = [['Datum', nice(o.date) + ' · ' + o.time], ['Waar', o.where === 'terras' ? 'Terras' : 'Op de kamer'], ['Kamer', o.roomName], ['Bestelling', items], ['Inbegrepen', o.included + ' menu(s)'], ['Op je kamerrekening', eur(o.total)], ['Bestelnummer', o.id]];
     const t = 'Je ontbijt is besteld';
     const p = [send(g.email, `${t} · ${nice(o.date)}`, layout(t, 'Het staat klaar op het gekozen tijdstip.', rows, ['Bekijk in je portaal', SITE + '/portaal/']), text(t, rows), [{ name: 'type', value: 'order' }])];
-    if (staff().length) p.push(send(staff(), `Ontbijt ${o.id} · kamer ${o.room} · ${o.time}`, layout('Nieuwe ontbijtbestelling', esc(g.name), rows, ['Open ops', SITE + '/ops/']), text('Ontbijt', rows), [{ name: 'type', value: 'staff' }]));
+    if (staff().length) p.push(send(staff(), `Ontbijt ${o.id}${o.via === 'tv' ? ' via tv' : ''} · kamer ${o.room} · ${o.time}`, layout('Nieuwe ontbijtbestelling', esc(g.name), rows, ['Open ops', SITE + '/ops/']), text('Ontbijt', rows), [{ name: 'type', value: 'staff' }]));
     return Promise.all(p);
   },
 
+  /** Ontbijt besteld zonder gekend e-mailadres (bv. via de tv): alleen melding aan personeel. */
+  orderStaff(o) {
+    if (!staff().length) return Promise.resolve({ skipped: true });
+    const items = o.items.map(i => `${i.qty}× ${i.name}`).concat(o.extras.map(e => e.name)).join(', ');
+    const rows = [['Datum', nice(o.date) + ' · ' + o.time], ['Waar', o.where === 'terras' ? 'Terras' : 'Op de kamer'], ['Kamer', o.roomName], ['Bestelling', items], ['Inbegrepen', o.included + ' menu(s)'], ['Op de kamerrekening', eur(o.total)], ['Bestelnummer', o.id], ['Via', o.via === 'tv' ? 'Tv op de kamer' : 'Portaal']];
+    return send(staff(), `Ontbijt ${o.id}${o.via === 'tv' ? ' via tv' : ''} · kamer ${o.room} · ${o.time}`, layout('Nieuwe ontbijtbestelling', esc(o.guestName || ''), rows, ['Open ops', SITE + '/ops/']), text('Ontbijt', rows), [{ name: 'type', value: 'staff' }]);
+  },
   loginCode(to, code) {
     const t = 'Je inlogcode';
     return send(to, 'Inlogcode Operations center Villa Amano: ' + code,

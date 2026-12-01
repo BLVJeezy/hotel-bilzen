@@ -219,19 +219,114 @@ const TV_IMGS = ['villa-avond', 'villa-poort', 'terras', 'lounge', 'lounge2', 'p
 const tvHash = s => crypto.createHash('sha256').update('tv:' + String(s)).digest('hex');
 const tvBg = v => { v = String(v || ''); return TV_IMGS.includes(v) ? v : /^https:\/\/[^\s"'<>]{8,300}$/.test(v) ? v : ''; };
 function tvScreen(T, room) {
-  const D = T.def || {}, R = (T.rooms || {})[room] || {}, o = R.override || {}, name = (R.manual && R.manual.name) || (R.auto && R.auto.name) || '';
+  const D = T.def || {}, R = (T.rooms || {})[room] || {}, o = R.override || {}, name = (R.manual && R.manual.name) || (R.auto && String(R.auto.name || '').trim().split(/\s+/)[0]) || '';
   return { room, roomName: ROOM_NAMES[room], no: ROOMS.indexOf(room) + 1, title: o.title || (name ? String(D.greetingGuest || 'Welkom, {naam}').replace('{naam}', name) : D.greeting || 'Welkom'), sub: o.sub || D.sub || '', bg: tvBg(o.bg) || tvBg(D.bg) || 'villa-avond', lines: (D.lines || []).slice(0, 4), personal: !!name };
 }
 // Enige plek waar een gast aan een tv gekoppeld wordt. Nu gevoed door onze eigen reservaties; later door Mews (check-in / check-out).
 async function tvSync() {
   const { data: G } = await load('guests'); const t = today(); const want = {};
   ROOMS.forEach(room => { const r = G.reservations.find(x => x.kind === 'room' && x.room === room && x.status !== 'geannuleerd' && !x.checkedOut && x.from <= t && x.to >= t && !(x.to === t && G.reservations.some(y => y !== x && y.kind === 'room' && y.room === room && y.status !== 'geannuleerd' && y.from === t)));
-    want[room] = r ? { name: r.checkin && r.checkin.main ? (r.checkin.main.first + ' ' + r.checkin.main.last).trim() : r.guestName, ref: r.id } : null; });
+    want[room] = r ? { name: r.checkin && r.checkin.main ? (r.checkin.main.first + ' ' + r.checkin.main.last).trim() : r.guestName, ref: r.id, ...(['nl', 'fr', 'en', 'de'].includes(r.lang) ? { lang: r.lang } : {}) } : null; });
   const { data: T0 } = await load('tv');
   const diff = ROOMS.some(room => JSON.stringify(((T0.rooms || {})[room] || {}).auto || null) !== JSON.stringify(want[room]));
-  if (diff) await mutate('tv', T => { T.rooms = T.rooms || {}; ROOMS.forEach(room => { const R = T.rooms[room] = T.rooms[room] || {}; if (want[room]) R.auto = want[room]; else { delete R.auto; } }); T.v = (T.v || 0) + 1; });
+  if (diff) await mutate('tv', T => { T.rooms = T.rooms || {}; ROOMS.forEach(room => { const R = T.rooms[room] = T.rooms[room] || {};
+        // nieuwe gast of kamer leeg: logins op de tv wissen en taal terug naar standaard
+        if (R.auto && R.auto.ref && (!want[room] || want[room].ref !== R.auto.ref)) { if (R.h) R.reset = { t: Date.now(), by: 'Einde verblijf' }; delete R.lang; }
+        if (want[room]) R.auto = want[room]; else { delete R.auto; } }); T.v = (T.v || 0) + 1; });
 }
-async function tvClear(room) { try { await mutate('tv', T => { const R = (T.rooms || {})[room]; if (!R) return; delete R.auto; delete R.manual; delete R.override; T.v = (T.v || 0) + 1; }); } catch (e) {} }
+async function tvClear(room) { try { await mutate('tv', T => { const R = (T.rooms || {})[room]; if (!R) return; if (R.h && R.auto) R.reset = { t: Date.now(), by: 'Check-out' }; delete R.auto; delete R.manual; delete R.override; delete R.lang; T.v = (T.v || 0) + 1; }); } catch (e) {} }
+
+// ---------- ontbijt bestellen (portaal én tv) ----------
+const nowHM = () => new Date(Date.now() + 3600e3).toISOString().slice(11, 16);
+const hm2m = s => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
+const BF_TIMES = (() => { const o = []; for (let m = 450; m <= 630; m += 15) o.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')); return o; })();
+/** Eén plek voor de bestelregels. via = 'portaal' | 'tv'. Geeft { order } of { error, code }. */
+async function placeOrder(stay, b, via, G) {
+  const date = b.date;
+  if (!(stay.from < date && stay.to >= date)) return { error: 'Ontbijt kan je bestellen vanaf de ochtend na aankomst tot en met je vertrekdag.', code: 409, why: 'stay' };
+  const time = /^\d{2}:\d{2}$/.test(b.time) ? b.time : '08:30';
+  if (via === 'tv') {
+    if (!BF_TIMES.includes(time)) return { error: 'Kies een tijd tussen 07:30 en 10:30', code: 400 };
+    const t = today();
+    if (date < t) return { error: 'Deze dag is voorbij', code: 400 };
+    if (date === t && (nowHM() >= '09:30' || hm2m(time) < hm2m(nowHM()) + 45)) return { error: 'Voor vandaag is het te laat. Kies morgen.', code: 400, why: 'late' };
+  }
+  const room = stay.roomNo || ROOMS.indexOf(stay.room) + 1;
+  const { data: M } = await load('menus'), { data: O0 } = await load('orders');
+  // tv: één bestelling per kamer per dag; een nieuwe vervangt de open bestelling zolang de keuken niet begonnen is
+  let replace = null;
+  if (via === 'tv') {
+    const same = O0.orders.filter(o => o.reservationId === stay.id && o.date === date && o.status !== 'geannuleerd');
+    if (same.some(o => o.status !== 'nieuw')) return { error: 'Je ontbijt voor deze dag wordt al klaargemaakt.', code: 409, why: 'busy' };
+    replace = same.map(o => o.id);
+  }
+  let items = (b.items || []).map(x => {
+    const m = M.menus.find(y => y.id === x.id && y.active);
+    const q = Math.max(0, Math.min(6, parseInt(x.qty, 10) || 0));
+    return m && q ? { id: m.id, name: m.name, qty: q, price: m.price } : null;
+  }).filter(Boolean);
+  if (!items.length) return { error: 'Kies minstens één menu', code: 400 };
+  // ontbijt inbegrepen in het verblijf: zoveel menu's gratis als er gasten zijn, per dag
+  let incl = 0;
+  if (stay.extras && stay.extras.ontbijt) {
+    const used = O0.orders.filter(o => o.reservationId === stay.id && o.date === date && o.status !== 'geannuleerd' && !(replace || []).includes(o.id)).reduce((n, o) => n + (o.included || 0), 0);
+    incl = Math.max(0, (stay.guests || 1) - used);
+  }
+  let left = incl, included = 0;
+  items = items.map(it => { const f = Math.min(left, it.qty); left -= f; included += f; return { ...it, free: f, line: (it.qty - f) * it.price }; });
+  const extras = (b.extras || []).map(eid => M.extras.find(y => y.id === eid && y.active)).filter(Boolean).map(e => ({ id: e.id, name: e.name, price: e.price }));
+  const total = items.reduce((s, x) => s + x.line, 0) + extras.reduce((s, x) => s + x.price, 0);
+  const order = {
+    id: 'VA-' + Date.now().toString().slice(-6), created: Date.now(), status: 'nieuw',
+    room, roomName: ROOM_NAMES[ROOMS[room - 1]], date, time, where: b.where === 'terras' ? 'terras' : 'kamer',
+    guestId: stay.guestId, guestName: stay.guestName, reservationId: stay.id, items, extras, diet: (b.diet || []).map(d => clean(d, 40)).slice(0, 6), note: clean(b.note, 300), total, included, payment: 'kamerrekening', via,
+  };
+  if (replace && replace.length) order.replaces = replace;
+  await mutate('orders', d => {
+    if (replace && replace.length) d.orders.forEach(o => { if (replace.includes(o.id) && o.status === 'nieuw') { o.status = 'geannuleerd'; o.by = 'Vervangen via tv'; o.updated = Date.now(); } });
+    d.orders.unshift(order); d.orders = d.orders.slice(0, 600);
+  });
+  if (total > 0 || (replace && replace.length)) await mutate('guests', d => { const r = d.reservations.find(x => x.id === stay.id); if (!r) return; r.charges = (r.charges || []).filter(c => !(replace || []).includes(c.id)); if (total > 0) r.charges.push({ id: order.id, label: 'Ontbijt ' + date, amount: total, t: Date.now() }); });
+  await addLog(null, `Nieuwe ontbijtbestelling ${order.id}${via === 'tv' ? ' via tv' : ''} · kamer ${room} · ${stay.guestName} · € ${total}`);
+  const gg = (G.guests || []).find(x => x.id === stay.guestId);
+  if (gg && gg.email && !gg.demo) await sendMail('order', gg, order); else await sendMail('orderStaff', order);
+  return { order };
+}
+
+// ---------- smart tv: apps, taal, status ----------
+const TV_LANGS = ['nl', 'fr', 'en', 'de'];
+const PKG = /^[a-zA-Z][\w]*(\.[\w]+)+$/;
+const tvApp0 = (id, name, tv, phone, web, order, color) => ({ id, name, icon: '', color, android: { tv, phone }, appleScheme: '', web, order, active: true, rooms: 'all' });
+DEFAULTS.tvapps = () => ({ apps: [
+  tvApp0('netflix', 'Netflix', 'com.netflix.ninja', 'com.netflix.mediaclient', 'https://www.netflix.com', 1, '#b20710'),
+  tvApp0('youtube', 'YouTube', 'com.google.android.youtube.tv', 'com.google.android.youtube', 'https://www.youtube.com', 2, '#c4302b'),
+  tvApp0('disney', 'Disney+', 'com.disney.disneyplus', 'com.disney.disneyplus', 'https://www.disneyplus.com', 3, '#0b3d91'),
+  tvApp0('prime', 'Prime Video', 'com.amazon.amazon.video', 'com.amazon.avod.thirdpartyclient', 'https://www.primevideo.com', 4, '#00a8e1'),
+  tvApp0('spotify', 'Spotify', 'com.spotify.tv.android', 'com.spotify.music', 'https://open.spotify.com', 5, '#1db954'),
+] });
+DEFAULTS.tvicons = () => ({ icons: {} });
+DEFAULTS.tvinstalled = () => ({ rooms: {} });
+/** Kamer van een tv-geheim (header x-tv). */
+function tvRoomOf(T, req) { const h = tvHash(req.headers['x-tv'] || ''); return ROOMS.find(r => ((T.rooms || {})[r] || {}).h === h) || null; }
+const PLATFORMS = ['android-tv', 'android-mobile', 'appletv', 'web', 'ios'];
+/** Huidig verblijf voor een kamer (zelfde regels als tvSync). */
+function stayFor(G, room, t) {
+  return G.reservations.filter(x => x.kind === 'room' && x.room === room && x.status !== 'geannuleerd' && !x.checkedOut && x.from <= t && x.to >= t)
+    .sort((x, y) => (x.from < y.from ? 1 : -1))[0] || null;
+}
+const iconUrl = h => (h ? '/api/ops?a=tv-icon&h=' + h : '');
+function appsFor(A, room, platform) {
+  return (A.apps || []).filter(x => x.active && (x.rooms === 'all' || (Array.isArray(x.rooms) && x.rooms.includes(room))))
+    .sort((x, y) => (x.order || 0) - (y.order || 0))
+    .map(x => ({ id: x.id, name: x.name, icon: iconUrl(x.icon), color: x.color || '', pkg: platform === 'android-mobile' ? (x.android.phone || x.android.tv) : (x.android.tv || x.android.phone), scheme: x.appleScheme || '', web: x.web || '' }));
+}
+async function saveIcon(dataUrl) {
+  const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+  if (!m || m[2].length > 40000) return '';
+  const h = crypto.createHash('sha256').update(m[2]).digest('hex').slice(0, 20);
+  await mutate('tvicons', d => { d.icons = d.icons || {}; d.icons[h] = 'data:image/' + m[1] + ';base64,' + m[2]; });
+  return h;
+}
 const clean = (v, n = 300) => String(v == null ? '' : v).replace(/[<>]/g, '').slice(0, n).trim();
 const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
 function send(res, code, obj, headers = {}) {
@@ -276,35 +371,10 @@ module.exports = async (req, res) => {
       const { data: G } = await load('guests');
       const stay = G.reservations.filter(r => r.guestId === gu.gid && r.kind === 'room' && r.status !== 'geannuleerd' && r.from < date && r.to >= date).sort((x, y) => x.from < y.from ? 1 : -1)[0];
       if (!stay) return send(res, 409, { error: 'Geen verblijf gevonden voor die dag. Ontbijt kan je bestellen vanaf de ochtend na aankomst tot en met je vertrekdag.' });
-      const room = stay.roomNo;
-      const { data: M } = await load('menus'), { data: O0 } = await load('orders');
-      let items = (b.items || []).map(x => {
-        const m = M.menus.find(y => y.id === x.id && y.active);
-        const q = Math.max(0, Math.min(6, parseInt(x.qty, 10) || 0));
-        return m && q ? { id: m.id, name: m.name, qty: q, price: m.price } : null;
-      }).filter(Boolean);
-      if (!items.length) return send(res, 400, { error: 'Kies minstens één menu' });
-      // ontbijt inbegrepen in het verblijf: zoveel menu's gratis als er gasten zijn, per dag
-      let incl = 0;
-      if (stay.extras && stay.extras.ontbijt) {
-        const used = O0.orders.filter(o => o.reservationId === stay.id && o.date === date && o.status !== 'geannuleerd').reduce((n, o) => n + (o.included || 0), 0);
-        incl = Math.max(0, (stay.guests || 1) - used);
-      }
-      let left = incl, included = 0;
-      items = items.map(it => { const f = Math.min(left, it.qty); left -= f; included += f; return { ...it, free: f, line: (it.qty - f) * it.price }; });
-      const extras = (b.extras || []).map(eid => M.extras.find(y => y.id === eid && y.active)).filter(Boolean).map(e => ({ id: e.id, name: e.name, price: e.price }));
-      const total = items.reduce((s, x) => s + x.line, 0) + extras.reduce((s, x) => s + x.price, 0);
-      const order = {
-        id: 'VA-' + Date.now().toString().slice(-6), created: Date.now(), status: 'nieuw',
-        room, roomName: ROOM_NAMES[ROOMS[room - 1]], date,
-        time: /^\d{2}:\d{2}$/.test(b.time) ? b.time : '08:30', where: b.where === 'terras' ? 'terras' : 'kamer',
-        guestId: gu.gid, guestName: stay.guestName, reservationId: stay.id, items, extras, diet: (b.diet || []).map(d => clean(d, 40)).slice(0, 6), note: clean(b.note, 300), total, included, payment: 'kamerrekening',
-      };
-      await mutate('orders', d => { d.orders.unshift(order); d.orders = d.orders.slice(0, 600); });
-      if (total > 0) await mutate('guests', d => { const r = d.reservations.find(x => x.id === stay.id); if (r) { r.charges = r.charges || []; r.charges.push({ id: order.id, label: 'Ontbijt ' + date, amount: total, t: Date.now() }); } });
-      await addLog(null, `Nieuwe ontbijtbestelling ${order.id} · kamer ${room} · ${stay.guestName} · € ${total}`);
-      { const gg = G.guests.find(x => x.id === gu.gid); if (gg) await sendMail('order', gg, order); }
-      return send(res, 200, { ok: true, id: order.id, total, included, room, roomName: order.roomName });
+      const out = await placeOrder(stay, { ...b, date }, 'portaal', G);
+      if (out.error) return send(res, out.code || 400, { error: out.error });
+      const order = out.order;
+      return send(res, 200, { ok: true, id: order.id, total: order.total, included: order.included, room: order.room, roomName: order.roomName });
     }
     if (a === 'invoice') {
       const rid = url.searchParams.get('id') || '', k = url.searchParams.get('k') || '';
@@ -338,9 +408,84 @@ module.exports = async (req, res) => {
       const h = tvHash(req.headers['x-tv'] || ''); const { data: T } = await load('tv');
       const room = ROOMS.find(r => ((T.rooms || {})[r] || {}).h === h);
       if (!room) { const pc = Object.keys(T.pending || {}).find(k => T.pending[k].h === h && T.pending[k].t > Date.now() - 15 * 60e3); return send(res, 200, pc ? { paired: false, code: pc } : { paired: false, expired: true }); }
-      if (!(T.rooms[room].seen > Date.now() - 5 * 60e3)) { try { await mutate('tv', X => { if (X.rooms && X.rooms[room]) X.rooms[room].seen = Date.now(); }); } catch (e) {} }
+      const R0 = T.rooms[room], plat = PLATFORMS.includes(req.headers['x-tv-platform']) ? req.headers['x-tv-platform'] : 'web', ver = clean(req.headers['x-tv-version'], 20);
+      if (!(R0.seen > Date.now() - 5 * 60e3) || R0.platform !== plat || (ver && R0.version !== ver)) { try { await mutate('tv', X => { const R = X.rooms && X.rooms[room]; if (R) { R.seen = Date.now(); R.platform = plat; if (ver) R.version = ver; } }); } catch (e) {} }
       res.setHeader('cache-control', 'no-store');
-      return send(res, 200, { paired: true, v: T.v || 0, screen: tvScreen(T, room) });
+      // oude /tv-pagina vraagt alleen het scherm
+      if (!req.headers['x-tv-platform']) return send(res, 200, { paired: true, v: T.v || 0, screen: tvScreen(T, room) });
+      const t = today();
+      const [{ data: G }, { data: A }, { data: M }, { data: O }, { data: AG }] = await Promise.all(['guests', 'tvapps', 'menus', 'orders', 'agenda'].map(n => load(n)));
+      const R = T.rooms[room], D = T.def || {}, st = stayFor(G, room, t);
+      const stay = st ? { from: st.from, to: st.to, guests: st.guests || 1, breakfast: !!(st.extras && st.extras.ontbijt), depart: st.to === t } : null;
+      const ord = st ? O.orders.filter(o => o.reservationId === st.id && o.status !== 'geannuleerd' && o.date >= t).sort((x, y) => (x.date + x.time < y.date + y.time ? -1 : 1))[0] : null;
+      const lang = TV_LANGS.includes(R.lang) ? R.lang : (R.auto && TV_LANGS.includes(R.auto.lang) ? R.auto.lang : 'nl');
+      const pick = (o, k) => ({ name: o.name, items: o.items, ...Object.fromEntries(['fr', 'en', 'de'].flatMap(l => [['name_' + l, o['name_' + l] || ''], ['items_' + l, o['items_' + l] || []]])) });
+      const out = {
+        paired: true, v: T.v || 0, now: Date.now(), today: t, hm: nowHM(),
+        screen: tvScreen(T, room), lang, stay,
+        apps: appsFor(A, room, plat),
+        menus: (M.menus || []).filter(m => m.active).map(m => ({ id: m.id, tag: m.tag, price: m.price, ...pick(m) })),
+        extras: (M.extras || []).filter(x => x.active).map(x => ({ id: x.id, price: x.price, ...pick(x) })),
+        order: ord ? { id: ord.id, date: ord.date, time: ord.time, where: ord.where, status: ord.status, total: ord.total, included: ord.included, items: ord.items.map(i => ({ id: i.id, qty: i.qty })), extras: ord.extras.map(x => x.id) } : null,
+        info: { wifiName: D.wifiName || '', wifiPass: D.wifiPass || '', whatsapp: D.whatsapp || '', review: D.review || '', video: D.video !== false, sound: !!R.sound, pin: !!D.pinHash },
+        events: (AG.events || []).filter(e => e.date === t || e.date === addDays(t, 1)).slice(0, 4).map(e => ({ date: e.date, time: e.time, title: e.title, price: e.price })),
+        reset: !!R.reset,
+        msg: R.msg && R.msg.t > Date.now() - 120e3 ? R.msg : null,
+      };
+      return send(res, 200, out);
+    }
+    // ===== tv: acties met het tv-geheim =====
+    if (/^tv-(order|lang|apps-report|reset-done|pin)$/.test(a) && req.method === 'POST') {
+      const { data: T } = await load('tv'); const room = tvRoomOf(T, req);
+      if (!room) return send(res, 401, { error: 'Tv niet gekoppeld' });
+      const b = await body(req);
+      if (a === 'tv-order') {
+        let tooMany = false;
+        await mutate('tv', X => { const R = X.rooms[room]; R.oc = (R.oc || []).filter(x => x > Date.now() - 3600e3); if (R.oc.length >= 10) { tooMany = true; return; } R.oc.push(Date.now()); });
+        if (tooMany) return send(res, 429, { error: 'Te veel bestellingen. Probeer later opnieuw of contacteer ons.' });
+        const { data: G } = await load('guests');
+        const st = stayFor(G, room, today());
+        if (!st) return send(res, 409, { error: 'Ontbijt is beschikbaar tijdens je verblijf', why: 'empty' });
+        const date = isDate(b.date) ? b.date : addDays(today(), 1);
+        const out = await placeOrder({ ...st, roomNo: ROOMS.indexOf(room) + 1 }, { ...b, date, diet: [], note: '' }, 'tv', G);
+        if (out.error) return send(res, out.code || 400, { error: out.error, why: out.why });
+        const o = out.order;
+        return send(res, 200, { ok: true, order: { id: o.id, date: o.date, time: o.time, where: o.where, status: o.status, total: o.total, included: o.included } });
+      }
+      if (a === 'tv-lang') {
+        const l = TV_LANGS.includes(b.lang) ? b.lang : 'nl';
+        await mutate('tv', X => { X.rooms[room].lang = l; X.v = (X.v || 0) + 1; });
+        return send(res, 200, { ok: true, lang: l });
+      }
+      if (a === 'tv-pin') {
+        const lk = await locked('tvpin:' + room); if (lk) return send(res, 429, { error: 'Te veel pogingen' });
+        const ok = !!(T.def && T.def.pinHash && hashPin('tv:' + String(b.pin || '')) === T.def.pinHash);
+        if (!ok) { await failed([['tvpin:' + room, 5]]); return send(res, 401, { error: 'Foute pincode' }); }
+        return send(res, 200, { ok: true });
+      }
+      if (a === 'tv-apps-report') {
+        const list = [];
+        for (const x of (Array.isArray(b.list) ? b.list : []).slice(0, 80)) {
+          const pkg = clean(x.pkg, 120); if (!PKG.test(pkg) || pkg === 'be.villaamano.tv') continue;
+          const icon = x.icon && String(x.icon).length < 28000 ? await saveIcon(/^data:/.test(x.icon) ? x.icon : 'data:image/png;base64,' + x.icon) : '';
+          list.push({ pkg, label: clean(x.label, 60) || pkg, icon });
+        }
+        await mutate('tvinstalled', d => { d.rooms = d.rooms || {}; d.rooms[room] = { t: Date.now(), list }; });
+        return send(res, 200, { ok: true, n: list.length });
+      }
+      if (a === 'tv-reset-done') {
+        await mutate('tv', X => { const R = X.rooms[room]; delete R.reset; R.lastReset = { t: Date.now(), mode: clean(b.mode, 20) || 'auto', n: parseInt(b.n, 10) || 0 }; });
+        await addLog(null, `Tv ${ROOM_NAMES[room]}: app-logins gewist (${clean(b.mode, 20) || 'automatisch'})`);
+        return send(res, 200, { ok: true });
+      }
+    }
+    if (a === 'tv-icon') {
+      const h = String(url.searchParams.get('h') || ''); if (!/^[0-9a-f]{20}$/.test(h)) return send(res, 404, { error: 'nf' });
+      const { data } = await load('tvicons'); const d = (data.icons || {})[h];
+      if (!d) return send(res, 404, { error: 'nf' });
+      const m = /^data:(image\/\w+);base64,(.*)$/.exec(d);
+      res.statusCode = 200; res.setHeader('content-type', m[1]); res.setHeader('cache-control', 'public, max-age=31536000, immutable');
+      return res.end(Buffer.from(m[2], 'base64'));
     }
     if (a === 'cron') {
       const okCron = /vercel-cron/i.test(req.headers['user-agent'] || '') || (process.env.CRON_SECRET && (req.headers.authorization || '') === 'Bearer ' + process.env.CRON_SECRET);
@@ -817,11 +962,18 @@ module.exports = async (req, res) => {
       if (!url.searchParams.get('t')) return send(res, 200, { templates: mail.TEMPLATES });
       return send(res, 200, { mails: mail.preview(url.searchParams.get('t')) });
     }
+    if (a === 'tv-apps-get') {
+      if (u.role !== 'owner') return send(res, 403, { error: 'Alleen de eigenaar' });
+      const [{ data: A }, { data: I }] = await Promise.all([load('tvapps'), load('tvinstalled')]);
+      const inst = {}; Object.entries(I.rooms || {}).forEach(([room, r]) => (r.list || []).forEach(x => { if (!inst[x.pkg]) inst[x.pkg] = { ...x, rooms: [] }; inst[x.pkg].rooms.push(room); }));
+      return send(res, 200, { apps: (A.apps || []).sort((p, q) => (p.order || 0) - (q.order || 0)), installed: Object.values(inst).sort((p, q) => p.label.localeCompare(q.label)), reported: Object.fromEntries(Object.entries(I.rooms || {}).map(([k, v]) => [k, v.t])), rooms: ROOMS.map(r => ({ room: r, name: ROOM_NAMES[r] })) });
+    }
     if (a === 'tv-get') {
       if (!can(u, 'guests')) return send(res, 403, { error: 'Geen toegang' });
       try { await tvSync(); } catch (e) {}
       const { data: T } = await load('tv');
-      return send(res, 200, { def: T.def, images: TV_IMGS, rooms: ROOMS.map(room => { const R = (T.rooms || {})[room] || {}; return { room, name: ROOM_NAMES[room], no: ROOMS.indexOf(room) + 1, paired: !!R.h, pairedAt: R.pairedAt || null, seen: R.seen || null, online: !!(R.h && R.seen > Date.now() - 11 * 60e3), auto: R.auto ? R.auto.name : '', manual: R.manual ? R.manual.name : '', override: R.override || null, screen: tvScreen(T, room) }; }) });
+      const def = { ...T.def, pin: !!T.def.pinHash }; delete def.pinHash;
+      return send(res, 200, { def, images: TV_IMGS, rooms: ROOMS.map(room => { const R = (T.rooms || {})[room] || {}; return { room, name: ROOM_NAMES[room], no: ROOMS.indexOf(room) + 1, paired: !!R.h, pairedAt: R.pairedAt || null, seen: R.seen || null, online: !!(R.h && R.seen > Date.now() - 11 * 60e3), platform: R.platform || '', version: R.version || '', lang: R.lang || (R.auto && R.auto.lang) || 'nl', reset: R.reset || null, lastReset: R.lastReset || null, sound: !!R.sound, auto: R.auto ? R.auto.name : '', manual: R.manual ? R.manual.name : '', override: R.override || null, screen: tvScreen(T, room) }; }) });
     }
     if (a === 'hk') {
       if (!can(u, 'today')) return send(res, 403, { error: 'Geen toegang' });
@@ -856,9 +1008,10 @@ module.exports = async (req, res) => {
     if (req.method !== 'POST') return send(res, 405, { error: 'POST verwacht' });
     const b = await body(req);
 
-    if (a === 'tv-pair' || a === 'tv-unpair' || a === 'tv-room' || a === 'tv-default') {
+    if (['tv-pair', 'tv-unpair', 'tv-room', 'tv-default', 'tv-reset', 'tv-msg', 'tv-sound'].includes(a)) {
       if (!can(u, 'guests')) return send(res, 403, { error: 'Geen toegang' });
       if (a !== 'tv-default' && !ROOMS.includes(b.room)) return send(res, 400, { error: 'Onbekende kamer' });
+      if ((a === 'tv-default' || a === 'tv-sound') && u.role !== 'owner') return send(res, 403, { error: 'Alleen de eigenaar' });
       let err = null, msg = '';
       await mutate('tv', T => { T.rooms = T.rooms || {}; T.def = T.def || {}; const R = b.room ? (T.rooms[b.room] = T.rooms[b.room] || {}) : null;
         if (a === 'tv-pair') { const code = String(b.code || '').replace(/\D/g, ''); const p = (T.pending || {})[code]; if (!p || p.t < Date.now() - 15 * 60e3) { err = 'Deze code klopt niet of is verlopen. Kijk op de tv voor de juiste code.'; return; } R.h = p.h; R.pairedAt = Date.now(); R.seen = Date.now(); delete T.pending[code]; msg = `Tv gekoppeld aan ${ROOM_NAMES[b.room]}`; }
@@ -866,10 +1019,44 @@ module.exports = async (req, res) => {
         if (a === 'tv-room') { if (b.manual !== undefined) { const n = clean(b.manual, 60); if (n) R.manual = { name: n, by: u.name }; else delete R.manual; }
           if (b.override !== undefined) { const o = b.override || {}; const x = { title: clean(o.title, 80), sub: clean(o.sub, 120), bg: tvBg(o.bg) }; if (x.title || x.sub || x.bg) R.override = x; else delete R.override; }
           if (b.reset) { delete R.manual; delete R.override; } msg = `Tv-scherm ${ROOM_NAMES[b.room]} aangepast`; }
-        if (a === 'tv-default') { const D = T.def; if (b.greeting !== undefined) D.greeting = clean(b.greeting, 80) || 'Welkom in Villa Amano'; if (b.greetingGuest !== undefined) { const g = clean(b.greetingGuest, 80); D.greetingGuest = g.includes('{naam}') ? g : 'Welkom, {naam}'; } if (b.sub !== undefined) D.sub = clean(b.sub, 120); if (b.bg !== undefined) D.bg = tvBg(b.bg) || 'villa-avond'; if (Array.isArray(b.lines)) D.lines = b.lines.map(x => clean(x, 70)).filter(Boolean).slice(0, 4); msg = 'Standaard tv-scherm aangepast'; }
+        if (a === 'tv-default') { const D = T.def; if (b.greeting !== undefined) D.greeting = clean(b.greeting, 80) || 'Welkom in Villa Amano'; if (b.greetingGuest !== undefined) { const g = clean(b.greetingGuest, 80); D.greetingGuest = g.includes('{naam}') ? g : 'Welkom, {naam}'; } if (b.sub !== undefined) D.sub = clean(b.sub, 120); if (b.bg !== undefined) D.bg = tvBg(b.bg) || 'villa-avond'; if (Array.isArray(b.lines)) D.lines = b.lines.map(x => clean(x, 70)).filter(Boolean).slice(0, 4);
+          if (b.wifiName !== undefined) D.wifiName = clean(b.wifiName, 60); if (b.wifiPass !== undefined) D.wifiPass = clean(b.wifiPass, 63);
+          if (b.whatsapp !== undefined) D.whatsapp = clean(b.whatsapp, 20).replace(/[^\d+]/g, ''); if (b.review !== undefined) D.review = /^https:\/\//.test(b.review || '') ? clean(b.review, 300) : '';
+          if (b.video !== undefined) D.video = !!b.video; if (b.pin !== undefined) { const pn = String(b.pin || '').replace(/\D/g, ''); if (pn.length === 4) D.pinHash = hashPin('tv:' + pn); else if (!pn) delete D.pinHash; }
+          msg = 'Standaard tv-scherm aangepast'; }
+        if (a === 'tv-reset') { if (!R.h) { err = 'Er is geen tv gekoppeld aan deze kamer'; return; } R.reset = { t: Date.now(), by: u.name }; msg = `Kamer resetten gevraagd: ${ROOM_NAMES[b.room]}`; }
+        if (a === 'tv-msg') { R.msg = { text: clean(b.text, 120) || 'Testbericht van Villa Amano', t: Date.now() }; msg = `Testbericht naar tv ${ROOM_NAMES[b.room]}`; }
+        if (a === 'tv-sound') { R.sound = !!b.on; msg = `Sfeergeluid ${b.on ? 'aan' : 'uit'} · ${ROOM_NAMES[b.room]}`; }
         T.v = (T.v || 0) + 1; });
-      if (err) { await failed([['tvp:' + u.id, 10]]); return send(res, 400, { error: err }); }
+      if (err) { if (a === 'tv-pair') await failed([['tvp:' + u.id, 10]]); return send(res, 400, { error: err }); }
       if (a === 'tv-pair') { try { await tvSync(); } catch (e) {} }
+      await addLog(u, msg);
+      return send(res, 200, { ok: true });
+    }
+    if (a === 'tv-apps-save' || a === 'tv-apps-delete' || a === 'tv-apps-order') {
+      if (u.role !== 'owner') return send(res, 403, { error: 'Alleen de eigenaar' });
+      let err = null, msg = '';
+      const x = b.app || {};
+      const icon = x.iconData ? await saveIcon(x.iconData) : null;
+      if (x.iconData && !icon) return send(res, 400, { error: 'Icoon te groot of geen PNG/JPG (max. ± 28 KB)' });
+      await mutate('tvapps', A => { A.apps = A.apps || [];
+        if (a === 'tv-apps-save') {
+          const name = clean(x.name, 40); const tv = clean((x.android || {}).tv, 120), ph = clean((x.android || {}).phone, 120);
+          if (!name) { err = 'Geef de app een naam'; return; }
+          if ((tv && !PKG.test(tv)) || (ph && !PKG.test(ph))) { err = 'Ongeldige pakketnaam'; return; }
+          const web = /^https:\/\//.test(x.web || '') ? clean(x.web, 300) : '', scheme = /^[a-z][a-z0-9+.-]*:\/\/?/i.test(x.appleScheme || '') ? clean(x.appleScheme, 120) : '';
+          let o = A.apps.find(y => y.id === x.id);
+          if (!o) { o = { id: id(), order: Math.max(0, ...A.apps.map(y => y.order || 0)) + 1, active: true }; A.apps.push(o); }
+          Object.assign(o, { name, android: { tv, phone: ph }, web, appleScheme: scheme, color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : (o.color || ''), rooms: Array.isArray(x.rooms) && x.rooms.length && x.rooms.length < ROOMS.length ? x.rooms.filter(r => ROOMS.includes(r)) : 'all' });
+          if (x.active !== undefined) o.active = !!x.active;
+          if (icon) o.icon = icon; else if (x.icon === '') o.icon = ''; else if (x.icon && /^[0-9a-f]{20}$/.test(x.icon)) o.icon = x.icon;
+          msg = `Tv-app opgeslagen: ${name}`;
+        }
+        if (a === 'tv-apps-delete') { const o = A.apps.find(y => y.id === b.id); if (!o) { err = 'Niet gevonden'; return; } A.apps = A.apps.filter(y => y !== o); msg = `Tv-app verwijderd: ${o.name}`; }
+        if (a === 'tv-apps-order') { const ids = Array.isArray(b.ids) ? b.ids : []; A.apps.forEach(y => { const i = ids.indexOf(y.id); y.order = i < 0 ? 999 : i + 1; }); A.apps.sort((p, q) => p.order - q.order).forEach((y, i) => (y.order = i + 1)); msg = 'Volgorde tv-apps aangepast'; }
+      });
+      if (err) return send(res, 400, { error: err });
+      await mutate('tv', T => { T.v = (T.v || 0) + 1; });
       await addLog(u, msg);
       return send(res, 200, { ok: true });
     }
@@ -1024,8 +1211,9 @@ module.exports = async (req, res) => {
     if (a === 'menus-save') {
       if (!can(u, 'menus')) return send(res, 403, { error: 'Geen toegang' });
       await mutate('menus', d => {
-        (b.menus || []).forEach(m => { const t = d.menus.find(x => x.id === m.id); if (!t) return; t.active = !!m.active; if (u.role === 'owner' || u.role === 'keuken') { t.name = clean(m.name, 60) || t.name; t.tag = clean(m.tag, 40); t.items = (m.items || []).map(x => clean(x, 80)).filter(Boolean).slice(0, 8); } if (u.role === 'owner' && +m.price > 0) t.price = Math.round(+m.price * 100) / 100; });
-        (b.extras || []).forEach(m => { const t = d.extras.find(x => x.id === m.id); if (!t) return; t.active = !!m.active; if (u.role === 'owner' && +m.price > 0) t.price = Math.round(+m.price * 100) / 100; });
+        (b.menus || []).forEach(m => { const t = d.menus.find(x => x.id === m.id); if (!t) return; t.active = !!m.active; if (u.role === 'owner' || u.role === 'keuken') { t.name = clean(m.name, 60) || t.name; t.tag = clean(m.tag, 40); t.items = (m.items || []).map(x => clean(x, 80)).filter(Boolean).slice(0, 8);
+          ['fr', 'en', 'de'].forEach(l => { if (m['name_' + l] !== undefined) t['name_' + l] = clean(m['name_' + l], 60); if (Array.isArray(m['items_' + l])) t['items_' + l] = m['items_' + l].map(x => clean(x, 80)).filter(Boolean).slice(0, 8); }); } if (u.role === 'owner' && +m.price > 0) t.price = Math.round(+m.price * 100) / 100; });
+        (b.extras || []).forEach(m => { const t = d.extras.find(x => x.id === m.id); if (!t) return; t.active = !!m.active; ['fr', 'en', 'de'].forEach(l => { if (m['name_' + l] !== undefined && (u.role === 'owner' || u.role === 'keuken')) t['name_' + l] = clean(m['name_' + l], 60); }); if (u.role === 'owner' && +m.price > 0) t.price = Math.round(+m.price * 100) / 100; });
       });
       await addLog(u, "Menu's bijgewerkt");
       return send(res, 200, { ok: true });
