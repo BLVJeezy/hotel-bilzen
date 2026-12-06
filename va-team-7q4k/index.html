@@ -216,6 +216,7 @@ button{cursor:pointer}
 .scanbar .sb-ic{width:48px;height:48px;border-radius:14px;background:#24180e1f;display:grid;place-items:center;flex:none}.scanbar .sb-ic svg{width:26px;height:26px;stroke:#24180e;fill:none;stroke-width:1.8}
 .scanbar .sb-tx{flex:1}.scanbar b{display:block;font:500 17px var(--sans)}.scanbar small{font-size:12.5px;opacity:.75}.scanbar .sb-ar{width:20px;height:20px;stroke:#24180e;fill:none;stroke-width:1.6}
 @media(min-width:1024px){.scanbar{display:none}}
+@media(min-width:1024px){#tabs>button[data-t="more"]{margin-top:auto;border-top:1px solid #ffffff0d;border-radius:0 0 12px 12px;padding-top:6px}#tabs .sb-me{margin-top:0}}
 @media(max-width:1023px){body.t-today .scanb{display:none}}
 .payv small{display:block}.hk{border-left:3px solid var(--c)}.hk.done{opacity:.6}.hkst{color:var(--c);font-weight:500;margin-right:4px}.btn2.on{border-color:var(--gold);color:var(--gold2)}
 
@@ -394,7 +395,7 @@ async function start(){try{S=await api('bootstrap')}catch(e){return}if(/[?&]next
  S.orders.forEach(o=>seenOrders.add(o.id));
  $('#me').innerHTML=`<b>${esc(S.user.name[0]||'?')}</b>${esc(S.user.name)} · ${ROLE_NL[S.user.role]}`;
  const tabs=TABDEF.filter(t=>t[0]==='more'||S.perms.includes(t[0]));
- $('#tabs').innerHTML=`<div class="sb-top"><img src="/img/logo_full.png" alt="Villa Amano" onerror="this.src='/img/logo_a.png'"><span class="caps">Operations center</span><button class="sb-scan" onclick="scanOpen()"><svg><use href="#i-scan"/></svg>Scan QR-code</button></div>`+tabs.map(t=>`<button data-t="${t[0]}"><svg><use href="#${t[2]}"/></svg>${t[1]}${t[0]==='orders'?'<span class="bd hide" id="bd"></span>':''}</button>`).join('')+sbTools()+`<div class="sb-me"><b>${esc(S.user.name[0]||'?')}</b><div><span>${esc(S.user.name)}</span><small>${ROLE_NL[S.user.role]}</small></div></div><a class="sb-web" href="/" target="_blank">Website openen ↗</a>`;
+ $('#tabs').innerHTML=`<div class="sb-top"><img src="/img/logo_full.png" alt="Villa Amano" onerror="this.src='/img/logo_a.png'"><span class="caps">Operations center</span><button class="sb-scan" onclick="scanOpen()"><svg><use href="#i-scan"/></svg>Scan QR-code</button></div>`+tabs.filter(t=>t[0]!=='more').map(t=>`<button data-t="${t[0]}"><svg><use href="#${t[2]}"/></svg>${t[1]}${t[0]==='orders'?'<span class="bd hide" id="bd"></span>':''}</button>`).join('')+sbTools()+tabs.filter(t=>t[0]==='more').map(t=>`<button data-t="${t[0]}"><svg><use href="#${t[2]}"/></svg>${t[1]}${t[0]==='orders'?'<span class="bd hide" id="bd"></span>':''}</button>`).join('')+`<div class="sb-me"><b>${esc(S.user.name[0]||'?')}</b><div><span>${esc(S.user.name)}</span><small>${ROLE_NL[S.user.role]}</small></div></div><a class="sb-web" href="/" target="_blank">Website openen ↗</a>`;
  $('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)go(b.dataset.t)};
  const h=location.hash.slice(1);go(tabs.some(t=>t[0]===h)?h:S.user.role==='keuken'?'orders':'today');
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/va-team-7q4k/sw.js').catch(()=>{});
@@ -409,7 +410,6 @@ function TOOLS(){const P=S.perms,o=S.user.role==='owner';return [
  P.includes('guests')&&['pay','Facturen & betalingen','i-euro',"payView()"],
  o&&['rep','Rapporten & export','i-log',"reportView()"],
  P.includes('staff')&&['staff','Personeel','i-team',"staffView()"],
- o&&['site','Website aanpassen','i-web',"location.href='/beheer.html'"],
 ].filter(Boolean)}
 function sbTools(){return `<div class="sb-sec">Beheer</div>`+TOOLS().map(t=>`<button class="sb-tool" data-v="${t[0]}" onclick="sbGo('${t[0]}')"><svg><use href="#${t[2]}"/></svg>${t[1]}</button>`).join('')}
 function sbGo(k){const t=TOOLS().find(x=>x[0]===k);if(!t)return;if(k!=='biz'){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===k))}new Function(t[3])();if(k!=='biz')document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===k));scrollTo(0,0)}
