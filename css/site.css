@@ -105,3 +105,21 @@ footer ul{list-style:none;padding:0;margin:0}footer li{margin:0 0 8px;color:#cbb
  .rt-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#100d0bf2;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .3s}
  .rt-bar.show{transform:none}.rt-bar b{font:400 22px var(--serif);color:var(--gold2)}.rt-bar small{display:block;color:var(--muted);font-size:12px}.rt-bar .btn{height:44px;padding:0 20px}
  .rt-bar .btn:disabled{filter:grayscale(.6) brightness(.6)}}
+
+/* Omgeving-dropdown in de hoofdnavigatie */
+.mainnav .ni-area{position:static;display:inline-block}
+.mainnav .ni-area>a{cursor:default;display:inline-flex;align-items:center;gap:7px}
+.mainnav .ni-area .chev{width:6px;height:6px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .3s;opacity:.7}
+.mainnav .ni-area:hover .chev,.mainnav .ni-area:focus-within .chev{transform:rotate(225deg) translateY(-1px)}
+.area-mega{position:absolute;left:50%;top:100%;width:min(1180px,calc(100vw - 60px));transform:translate(-50%,-6px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,transform .35s,visibility 0s .3s;padding:22px;border-radius:0 0 26px 26px;background:linear-gradient(170deg,#211a15f5,#14100df7);border:1px solid #e8d8b81f;border-top:0;box-shadow:0 40px 80px #000a;display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;letter-spacing:0;text-transform:none}
+.ni-area:hover .area-mega,.ni-area:focus-within .area-mega{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0);transition:opacity .3s,transform .35s}
+.area-mega .side h4{font:300 32px var(--serif);margin:4px 0 8px;color:var(--text);letter-spacing:0}
+.area-mega .side p{margin:0;font:300 13.5px/1.55 var(--sans);color:var(--muted)}
+.area-mega .side .caps{font-size:11px}
+.area-mega .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.mainnav .area-mega a{display:flex;flex-direction:column;gap:3px;padding:14px 14px 13px;border-radius:16px;border:1px solid #ffffff14;background:#00000026;color:inherit;transition:border-color .3s,background .3s}
+.mainnav .area-mega a:hover,.mainnav .area-mega a.on{border-color:var(--gold);background:#e6b8660f}
+.area-mega a span{font:400 10.5px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.area-mega a b{font:400 21px/1.15 var(--serif);color:var(--text)}
+.area-mega a small{font:300 12px var(--sans);color:#ffffffa0}
+@media(max-width:1180px){.area-mega .grid{grid-template-columns:repeat(4,minmax(0,1fr))}.area-mega{grid-template-columns:1fr}}

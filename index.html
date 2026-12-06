@@ -90,6 +90,14 @@ header.solid .hbar{padding:8px 40px 0}header.solid .ni>a{padding:6px 0 13px}head
 .mg-card .tx b{display:block;font:400 21px/1.15 var(--serif);color:var(--text)}
 .mg-card .tx small{display:block;font:300 12px var(--sans);color:#ffffffb3;margin-top:2px}
 .mg-card .tx em{display:block;width:22px;height:2px;border-radius:2px;background:var(--t);margin-bottom:8px}
+.mg-areas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-content:start}
+.mg-area{display:flex;flex-direction:column;gap:3px;padding:14px 14px 13px;border-radius:16px;border:1px solid #ffffff14;background:#00000026;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s}
+.ni:hover .mg-area,.ni:focus-within .mg-area{opacity:1;transform:none;transition-delay:calc(var(--i)*.03s)}
+.mg-area:hover{border-color:var(--gold);background:#e6b8660f}
+.mg-area span{font:400 10.5px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.mg-area b{font:400 21px/1.15 var(--serif);color:var(--text);letter-spacing:0;text-transform:none}
+.mg-area small{font:300 12px var(--sans);color:#ffffffa0;letter-spacing:0;text-transform:none}
+@media(max-width:1180px){.mg-areas{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:1180px){.mega{grid-template-columns:1fr}.mg-side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 18px}.mg-side p{flex:1;min-width:240px}.mg-side .lk{margin:0;flex-direction:row}.mg-today{display:none}}
 
 
@@ -786,7 +794,7 @@ footer ul a:hover{color:var(--beige)}
     </div>
   </div>
   <nav class="mainnav">
-    <div class="ni has-mega"><a href="#kamers">Verblijf <i class="chev"></i></a><div class="mega" id="megaStay"></div></div><div class="ni has-mega"><a href="#belevingen">Beleven <i class="chev"></i></a><div class="mega" id="megaDo"></div></div><div class="ni"><a href="/retreats">Retreats &amp; Therapy</a></div><div class="ni"><a href="/shop">Shop &amp; Cadeaubon</a></div><div class="ni"><a href="/omgeving">Omgeving</a></div><div class="ni"><a href="/contact">Contact</a></div>
+    <div class="ni has-mega"><a href="#kamers">Verblijf <i class="chev"></i></a><div class="mega" id="megaStay"></div></div><div class="ni has-mega"><a href="#belevingen">Beleven <i class="chev"></i></a><div class="mega" id="megaDo"></div></div><div class="ni"><a href="/retreats">Retreats &amp; Therapy</a></div><div class="ni"><a href="/shop">Shop &amp; Cadeaubon</a></div><div class="ni has-mega"><a role="button" tabindex="0" aria-haspopup="true" style="cursor:default">Omgeving <i class="chev"></i></a><div class="mega" id="megaArea"></div></div><div class="ni"><a href="/contact">Contact</a></div>
   </nav>
 </header>
 
@@ -1256,6 +1264,8 @@ function jump(h,smooth){let el=document.getElementById(h);const k=ACT_CF.findInd
  const fill=()=>{const el=document.getElementById('mgToday');if(!el||!window.agToday)return;const it=agToday().slice(0,4);
   el.innerHTML='<b>Vandaag</b>'+it.map(([c,t,tm])=>`<span style="--c:${c}"><i></i>${t} · ${tm.replace(' – ','–')}</span>`).join('')};
  doo.parentNode.addEventListener('mouseenter',fill);fill();
+ const area=document.getElementById('megaArea');
+ if(area)area.innerHTML=`<div class="mg-side"><span class="caps">Vanuit Villa Amano</span><h4>Omgeving</h4><p>Van om de hoek tot een halfuur rijden. Afstanden gemeten vanaf de villa in Bilzen-Hoeselt.</p></div><div class="mg-areas">${[["/omgeving/haspengouw-fietsen", "Haspengouw per fiets", "vanaf de deur", "Boomgaarden en bloesems"], ["/omgeving/bilzen", "Bilzen", "± 2 km", "Centrum en Munsterbos"], ["/omgeving/alden-biesen", "Alden Biesen", "± 5 km", "Kasteel en tuinen"], ["/omgeving/riemst", "Riemst", "± 10 km", "Mergelgrotten en wijnkasteel"], ["/omgeving/tongeren", "Tongeren", "± 10 km", "Oudste stad van België"], ["/omgeving/hasselt", "Hasselt", "± 15 km", "Shoppen en Japanse Tuin"], ["/omgeving/lanaken", "Lanaken", "± 15 km", "Pietersheim en de Maas"], ["/omgeving/genk", "Genk", "± 20 km", "C-mine en Hoge Kempen"], ["/omgeving/maastricht", "Maastricht", "± 20 km", "Net over de grens"], ["/omgeving/sint-truiden", "Sint-Truiden", "± 30 km", "Hart van Haspengouw"]].map((x,i)=>`<a class="mg-area" href="${x[0]}" style="--i:${i}"><span>${x[2]}</span><b>${x[1]}</b><small>${x[3]}</small></a>`).join('')}</div>`;
  document.querySelectorAll('.mega a').forEach(a=>a.addEventListener('click',()=>{document.activeElement&&document.activeElement.blur();const m=a.closest('.mega');m.style.display='none';setTimeout(()=>m.style.display='',400)}));
 })();
 
