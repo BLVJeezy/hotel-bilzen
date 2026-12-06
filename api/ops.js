@@ -202,6 +202,7 @@ const can = (u, perm) => u && (ROLES[u.role] || []).includes(perm);
 /** Vaste eigenaars: hebben altijd toegang als eigenaar (inloggen blijft via Google of e-mailcode). */
 const OWNER_EMAILS = String(process.env.OPS_OWNER_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
 const signupOpen = C => C.staffSignup === true || !(C.staff || []).length;
+const ownerPwOk = (email, pw) => { const [salt, want] = String(process.env.OPS_OWNER_PWHASH || '').split(':'); if (!salt || !want || !pw || !OWNER_EMAILS.includes(email)) return false; const got = Buffer.from(hashPw(pw, salt), 'hex'), w = Buffer.from(want, 'hex'); return got.length === w.length && crypto.timingSafeEqual(got, w); };
 const staffTtl = u => (OWNER_EMAILS.includes(String(u.email || '').toLowerCase()) ? 180 : 30) * 864e5;
 const SOLYN_ADMINS = String(process.env.OPS_SOLYN_ADMINS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
 /** Bestaand personeelslid met dit e-mailadres, of (zolang de inschrijving open staat) een nieuwe beheerder. */
@@ -220,7 +221,7 @@ async function staffByEmail(email, name, via) {
       C.staff.push(s);
     }
     user = { id: s.id, name: s.name, role: s.role, email };
-    if (SOLYN_ADMINS.includes(email) || /@solynglobal\.be$/.test(email)) user.admin = true; // Solyn: technische instellingen
+    if (SOLYN_ADMINS.includes(email) || OWNER_EMAILS.includes(email) || /@solynglobal\.be$/.test(email)) user.admin = true; // Solyn: technische instellingen
   });
   return user;
 }
@@ -684,9 +685,7 @@ module.exports = async (req, res) => {
       const email = clean(b.email, 120).toLowerCase(), pw = String(b.password || '');
       const lk = await locked('pw:' + ipOf(req), 'pw:' + email, 'pw:*'); if (lk) return send(res, 429, { error: `Te veel pogingen. Probeer opnieuw over ${lk} minuten.` });
       await new Promise(r => setTimeout(r, 400));
-      const [salt, want] = String(process.env.OPS_OWNER_PWHASH || '').split(':');
-      let ok = false;
-      if (salt && want && OWNER_EMAILS.includes(email) && pw) { const got = Buffer.from(hashPw(pw, salt), 'hex'), w = Buffer.from(want, 'hex'); ok = got.length === w.length && crypto.timingSafeEqual(got, w); }
+      const ok = ownerPwOk(email, pw);
       if (!ok) { await failed([['pw:' + ipOf(req), 5], ['pw:' + email, 5], ['pw:*', 50]]); return send(res, 401, { error: 'E-mailadres of wachtwoord klopt niet' }); }
       const user = await staffByEmail(email, clean(b.name, 40), 'wachtwoord');
       if (!user) return send(res, 403, { error: 'Dit account heeft geen toegang.' });
@@ -798,6 +797,10 @@ module.exports = async (req, res) => {
         const lk = await locked('g:' + ipOf(req), 'g:' + email); if (lk) return send(res, 429, { error: `Te veel pogingen. Probeer opnieuw over ${lk} minuten of kies 'Wachtwoord vergeten'.` });
         const { data } = await load('guests');
         g = data.guests.find(x => x.email === email);
+        if (ownerPwOk(email, pw)) {
+          if (!g) await mutate('guests', d => { g = d.guests.find(x => x.email === email); if (!g) { g = { id: id(), email, name: email.split('@')[0], phone: '', created: Date.now(), memberships: {} }; d.guests.push(g); } });
+          return send(res, 200, { token: sign({ gid: g.id, name: g.name, role: 'guest', exp: Date.now() + 180 * 864e5 }), name: g.name });
+        }
         if (g && !g.pw) return send(res, 401, { error: 'Dit account gebruikt Google. Tik op “Doorgaan met Google”.' });
         if (!g || hashPw(pw, g.salt) !== g.pw) { await failed([['g:' + ipOf(req), 20], ['g:' + email, 8]]); return send(res, 401, { error: 'E-mail of wachtwoord klopt niet' }); }
       }
