@@ -141,8 +141,14 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:i
 .cal2{margin-top:10px}.cal2 .mini{text-align:left;color:inherit;font:inherit;cursor:pointer}
 .bk-d{display:flex;gap:6px;overflow-x:auto;margin:8px -18px 0;padding:0 18px 4px;scrollbar-width:none}.bk-d::-webkit-scrollbar{display:none}
 .bk-d button{flex:none;width:52px;height:60px;border-radius:14px;border:1px solid var(--line);background:#ffffff06;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.bk-d small{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.bk-d b{font:400 18px var(--serif)}
+.emptyc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 20px}.emptyc svg{width:30px;height:30px;stroke:var(--gold);fill:none;stroke-width:1.4;margin-bottom:4px}.emptyc b{font:400 20px var(--serif,serif)}.emptyc span{color:var(--muted);font-size:13px;max-width:300px;margin-bottom:8px}
+.fun.fun4{grid-template-columns:1fr 1fr}@media(min-width:960px){.fun.fun4{grid-template-columns:repeat(4,1fr)}.fun.fun4 .th{height:150px}}
+.cal{margin-top:8px;border:1px solid var(--line);border-radius:18px;padding:10px 10px 8px;background:#ffffff04}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin:0 2px 6px}.cal-h b{font:400 18px var(--serif,serif);text-transform:capitalize}.cal-h button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:none;color:inherit;font-size:16px}.cal-h button:disabled{opacity:.25}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal-g span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:center;padding:4px 0}
+.cal-g button{height:38px;border-radius:12px;border:1px solid transparent;background:none;color:inherit;font-size:14px}.cal-g button:hover:not(:disabled){border-color:var(--line)}.cal-g button:disabled{opacity:.22}.cal-g button.td{color:var(--gold2)}.cal-g button.on{border-color:var(--gold);background:#e6b86622;color:var(--gold2)}
 .bk-t{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bk-t button{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#ffffff06;color:inherit;font-size:14px}
-.bk-d button.on,.bk-t button.on{border-color:var(--gold);background:#e6b86622;color:var(--gold2)}
+.bk-t button:disabled{opacity:.3}.bk-d button.on,.bk-t button.on{border-color:var(--gold);background:#e6b86622;color:var(--gold2)}
 
 .sb-top,.sb-me,.sb-web{display:none}.au-art{display:none}.au-in{display:flex;flex-direction:column}
 .hero0{background:linear-gradient(0deg,#16120fee,#16120f99),url('/img/villa-avond.jpg') center/cover}
@@ -336,7 +342,7 @@ function vHome(){const t=D.today,rs=D.reservations.filter(r=>r.status!=='geannul
  const cand=rs.filter(r=>r.kind==='room'&&(r.to>t||(r.to===t&&!r.checkedOut)||(r.checkedOut&&days(r.to,t)<=1))).sort((a,b)=>a.from<b.from?-1:1);const stay=cand.find(r=>!r.checkedOut)||cand[0];
  const acts=rs.filter(r=>r.kind!=='room'&&r.date>=t).slice(0,3);
  const h=new Date().getHours(),hi=h<12?'Goedemorgen':h<18?'Goedemiddag':'Goedenavond';
- let x=`<div class="hello"><h1>${hi}, ${esc(D.me.name.split(' ')[0])}</h1></div>`;
+ let x=`<div class="hello"><h1>${hi}, ${esc(D.me.name.split(' ')[0])}</h1><p>${stay?'Alles voor je verblijf op één plek.':'Fijn dat je er bent. Boek een kamer, pottery of wellness, of bekijk wat er op de agenda staat.'}</p></div>`;
  if(nr)x+=`<div class="ok"><svg><use href="#i-check"/></svg><div><b>Geboekt!</b><br><span style="color:var(--muted);font-size:13px">${esc(KN(nr))} · ${nr.kind==='room'?nice(nr.from)+' → '+nice(nr.to):nice(nr.date)}</span></div></div>`;
  x+=`<div class="sg"><div class="sgl">`;
  if(stay){const r=R[stay.room],ph=phaseOf(stay),dl=days(t,stay.from),due=stay.pay?stay.pay.due:0;
@@ -357,11 +363,16 @@ function vHome(){const t=D.today,rs=D.reservations.filter(r=>r.status!=='geannul
   x+=`<div class="qa">${Q.map(([ic,l,f])=>`<button onclick="${f}"><span><svg><use href="#${ic}"/></svg></span>${l}</button>`).join('')}</div>`}
  else x+=`<div class="hero1 empty1"><div class="im" style="background-image:url('/img/moon-1.jpg')"></div><div class="bd"><h2>Kom je logeren?</h2><p class="hint" style="margin:4px 0 16px">Vijf kamers, elk met de sfeer van een edelsteen.</p><button class="cta big" onclick="VABook.open('rose')">Kies je kamer <svg><use href="#i-arrow"/></svg></button></div></div>`;
  x+=`</div><div class="sgr">`;
- if(acts.length)x+=`<div class="sec"><h3>Straks</h3></div><div class="card">${acts.map(p=>`<button class="row rbtn" onclick="qrSheet('${p.id}')"><span class="ic"><svg><use href="#${p.kind==='event'?'i-cal':p.kind==='wellness'?'i-lotus':'i-vase'}"/></svg></span><div class="tx"><b>${esc(KN(p))}</b><small>${nice(p.date)}${p.time?' · '+esc(p.time.split(' ')[0]):''}</small></div><span class="qrt"><svg><use href="#i-qr"/></svg>Code</span></button>`).join('')}</div>`;
- x+=`<div class="sec"><h3>Iets leuks doen?</h3><button onclick="go('boeken')">Alles →</button></div>
- <div class="fun"><button onclick="bookSheet('pottery')"><span class="th" style="background-image:url('/img/pottery.jpg')"></span><b>Pottery</b><small>Draai je eigen kom</small></button><button onclick="bookSheet('wellness')"><span class="th" style="background-image:url('/img/wellness.jpg')"></span><b>Wellness</b><small>Sauna & stoombad</small></button></div>`;
+ const upc=rs.filter(r=>(r.kind==='room'?r.to>=t&&!r.checkedOut&&r!==stay:r.date>=t)).sort((a,b)=>((a.from||a.date)<(b.from||b.date)?-1:1)).slice(0,4);
+ const ico=k=>k==='room'?'i-key':k==='event'?'i-cal':k==='wellness'?'i-lotus':'i-vase';
+ x+=`<div class="sec"><h3>Mijn reservaties</h3><button onclick="go('boekingen')">Alles →</button></div>`;
+ x+=upc.length?`<div class="card">${upc.map(p=>`<button class="row rbtn" onclick="qrSheet('${p.id}')"><span class="ic" style="background:${KC[p.kind]||'#e6b866'}22"><svg><use href="#${ico(p.kind)}"/></svg></span><div class="tx"><b>${esc(KN(p))}</b><small>${p.kind==='room'?nice(p.from)+' → '+nice(p.to):nice(p.date)+(p.time?' · '+esc(p.time.split(' ')[0]):'')} · ${p.guests} pers.</small></div><span class="qrt"><svg><use href="#i-qr"/></svg>Code</span></button>`).join('')}</div>`
+  :`<div class="card emptyc"><svg><use href="#i-cal"/></svg><b>${stay?'Geen andere reservaties':'Nog geen reservaties'}</b><span>${stay?'Plan er een pottery-sessie of wellness-moment bij.':'Je reservaties en QR-codes verschijnen hier zodra je iets boekt.'}</span><button class="b2" onclick="go('boeken')">Iets boeken</button></div>`;
+ x+=`<div class="sec"><h3>Komende events</h3><button onclick="go('kalender')">Agenda →</button></div><div class="hs" id="hEv"><div class="evc sk"></div><div class="evc sk"></div></div>`;
  x+=`</div></div>`;
- $('#app').innerHTML=x;
+ x+=`<div class="sec"><h3>Iets leuks doen?</h3><button onclick="go('boeken')">Alles boeken →</button></div>
+ <div class="fun fun4">${[['Pottery','Draai je eigen kom · vanaf € 30','pottery',"bookSheet('pottery')"],['Wellness','Sauna & stoombad · € 35 p.p.','wellness',"bookSheet('wellness')"],['Een kamer','Vijf edelsteenkamers','moon-1',"VABook.open('rose')"],['Lidkaart','Voordeliger vaker komen','terras',"go('leden')"]].map(([t2,s2,img,f])=>`<button onclick="${f}"><span class="th" style="background-image:url('/img/${img}.jpg')"></span><b>${t2}</b><small>${s2}</small></button>`).join('')}</div>`;
+ $('#app').innerHTML=x;homeEvents();
  $('#app').querySelectorAll('[data-pay]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await api('g-pay',{id:b.dataset.pay,what:'due'});location.href=r.url}catch(e){toast(e.message,1);b.disabled=false}})}
 function vBoeken(){
  $('#app').innerHTML=`<div class="hello"><h1>Wat wil je boeken?</h1></div>
@@ -431,17 +442,26 @@ function dayView(){const el=$('#dayv');if(!el)return;const k=CSEL||D.today;const
 const SLOTS={pottery:['10:00','13:00','16:00','19:00'],wellness:['10:00','12:00','14:00','16:00','18:00']};
 function bookSheet(kind,date){const t=D.today;let d=date&&date>=t?date:t,g=2,tm=SLOTS[kind][1];const pot=kind==='pottery';
  const mem=Object.entries(D.me.memberships||{}).some(([k,m])=>m.status==='actief'&&(pot?k==='pottery-lid':/^wellness/.test(k)));
- const price=()=>pot?(mem?'Inbegrepen in je lidmaatschap':fmt(30*g)):(mem?'Inbegrepen in je wellness-pas':fmt(35*g));
- const days=[...Array(14)].map((_,i)=>{const x=pd(t);x.setDate(x.getDate()+i);return iso(x)});if(!days.includes(d))days.unshift(d);
- const draw=()=>{$('#bk-d').innerHTML=days.map(k=>`<button class="${k===d?'on':''}" data-d="${k}"><small>${pd(k).toLocaleDateString('nl-BE',{weekday:'short'})}</small><b>${pd(k).getDate()}</b></button>`).join('');$('#bk-t').innerHTML=SLOTS[kind].map(x=>`<button class="${x===tm?'on':''}" data-t="${x}">${x}</button>`).join('');$('#bk-g').textContent=g;$('#bk-p').textContent=price();
-  $('#bk-d').onclick=e=>{const b=e.target.closest('button');if(b){d=b.dataset.d;draw()}};$('#bk-t').onclick=e=>{const b=e.target.closest('button');if(b){tm=b.dataset.t;draw()}}};
+ const amt=()=>mem?0:(pot?30:35)*g;const price=()=>mem?(pot?'Inbegrepen in je lidmaatschap':'Inbegrepen in je wellness-pas'):fmt(amt());
+ const max=(()=>{const x=pd(t);x.setMonth(x.getMonth()+6);return iso(x)})();if(d===t&&SLOTS[kind].every(x=>x<=new Date().toTimeString().slice(0,5))){const x=pd(t);x.setDate(x.getDate()+1);d=iso(x)}let cm=pd(d);cm.setDate(1);
+ const cal=()=>{const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();const t0=pd(t);t0.setDate(1);
+  let h=`<div class="cal-h"><button type="button" data-m="-1" ${cm<=t0?'disabled':''} aria-label="Vorige maand">‹</button><b>${cm.toLocaleDateString('nl-BE',{month:'long',year:'numeric'})}</b><button type="button" data-m="1" ${iso(new Date(y,m+1,1))>max?'disabled':''} aria-label="Volgende maand">›</button></div><div class="cal-g">${['ma','di','wo','do','vr','za','zo'].map(w=>`<span>${w}</span>`).join('')}${'<i></i>'.repeat(first)}`;
+  for(let k=1;k<=n;k++){const ds=iso(new Date(y,m,k));h+=`<button type="button" data-d="${ds}" class="${ds===d?'on':''} ${ds===t?'td':''}" ${ds<t||ds>max?'disabled':''}>${k}</button>`}
+  return h+'</div>'};
+ const draw=()=>{$('#bk-d').innerHTML=cal();const nowHM=new Date().toTimeString().slice(0,5),past=x=>d===t&&x<=nowHM;if(past(tm)){const f=SLOTS[kind].find(x=>!past(x));if(f)tm=f}$('#bk-t').innerHTML=SLOTS[kind].map(x=>`<button class="${x===tm?'on':''}" data-t="${x}" ${past(x)?'disabled':''}>${x}</button>`).join('');$('#bk-g').textContent=g;$('#bk-p').textContent=price();$('#bk-sel').textContent=nice(d)+' · '+tm;
+  const pay=D.payOnline&&amt()>0;$('#bk-ok').textContent=pay?'Bevestig en betaal '+fmt(amt()):'Bevestig';$('#bk-n').textContent=pay?'Je gaat meteen naar de beveiligde betaalpagina. Daarna krijg je je QR-code.':'Je ontvangt meteen je QR-code.'+(mem?'':' Betalen gebeurt ter plaatse of via je kamerrekening.')};
  openSheet(`<span class="caps">${pot?'Pottery House':'Wellness'}</span><h3 style="margin-top:6px">${pot?'Boek je pottery-sessie':'Plan je wellness-moment'}</h3><div class="sub">${pot?'Vrij atelier: klei, draaischijf en begeleiding. ± 2 uur.':'Privé sauna, stoombad en rustruimte. 2 uur.'}</div>
- <span class="k">Dag</span><div class="bk-d" id="bk-d"></div><span class="k" style="display:block;margin-top:14px">Startuur</span><div class="bk-t" id="bk-t"></div>
+ <span class="k">Dag</span><div class="cal" id="bk-d"></div><span class="k" style="display:block;margin-top:14px">Startuur</span><div class="bk-t" id="bk-t"></div>
  <div class="row" style="margin-top:14px"><div class="tx"><b>Personen</b></div><div class="rt" style="display:flex;gap:10px;align-items:center;font-size:16px;color:var(--text)"><button class="b2" style="width:38px;height:38px;padding:0" id="bk-m">−</button><b id="bk-g">2</b><button class="b2" style="width:38px;height:38px;padding:0" id="bk-pl">+</button></div></div>
- <div class="row"><div class="tx"><b>Prijs</b></div><div class="rt" style="color:var(--gold2);font-size:15px" id="bk-p"></div></div>
- <button class="cta full" id="bk-ok" style="margin-top:14px">Bevestig</button><p class="k" style="text-align:center;text-transform:none;letter-spacing:0;margin:10px 0 0">Je ontvangt meteen je QR-code. Betalen gebeurt ter plaatse of via je kamerrekening.</p>`);
+ <div class="row"><div class="tx"><b>Prijs</b><small id="bk-sel"></small></div><div class="rt" style="color:var(--gold2);font-size:15px" id="bk-p"></div></div>
+ <button class="cta full" id="bk-ok" style="margin-top:14px">Bevestig</button><p class="k" id="bk-n" style="text-align:center;text-transform:none;letter-spacing:0;margin:10px 0 0"></p>`);
  draw();$('#bk-m').onclick=()=>{g=Math.max(1,g-1);draw()};$('#bk-pl').onclick=()=>{g=Math.min(6,g+1);draw()};
- $('#bk-ok').onclick=async()=>{const b=$('#bk-ok');b.disabled=true;try{const r=await api('g-reserve',{kind,date:d,time:tm,guests:g});D=await api('g-me');CSEL=d;CM=new Date(pd(d));CM.setDate(1);toast('Geboekt ✓');qrSheet(r.reservation.id);if(TAB==='kalender'||TAB==='home')render()}catch(e){toast(e.message,1);b.disabled=false}}}
+ $('#bk-d').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.m){cm.setMonth(cm.getMonth()+ +b.dataset.m);draw();return}d=b.dataset.d;draw()};
+ $('#bk-t').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){tm=b.dataset.t;draw()}};
+ $('#bk-ok').onclick=async()=>{const b=$('#bk-ok');b.disabled=true;const pay=D.payOnline&&amt()>0;b.textContent=pay?'Even geduld…':'Bevestig';
+  try{const r=await api('g-reserve',{kind,date:d,time:tm,guests:g});
+   if(pay){try{const p=await api('g-pay',{id:r.reservation.id,what:'due'});location.href=p.url;return}catch(x){toast('Geboekt, maar betalen lukte niet: '+x.message,1)}}
+   D=await api('g-me');CSEL=d;CM=new Date(pd(d));CM.setDate(1);if(!pay)toast('Geboekt ✓');qrSheet(r.reservation.id);if(TAB==='kalender'||TAB==='home')render()}catch(e){toast(e.message,1);b.disabled=false;draw()}}}
 
 /* ONTDEK */
 const NEAR=[['🏰','Landcommanderij Alden Biesen','Kasteel, tuinen en wandelpaden, vlak bij Bilzen.','ca. 5 km','Alden Biesen Bilzen'],['🏛️','Tongeren','Oudste stad van België, Gallo-Romeins Museum en zondagse antiekmarkt.','ca. 10 km','Tongeren centrum'],['🌲','Nationaal Park Hoge Kempen','Heide, bossen en uitzichtpunten om te wandelen of fietsen.','ca. 20 km','Nationaal Park Hoge Kempen'],['🚲','Fietsen door Haspengouw','Glooiende fruitstreek, in de lente vol bloesem. Huur een e-bike bij ons.','vanaf de deur','Haspengouw fietsroute'],['🌳','Bokrijk','Openluchtmuseum en ‘Fietsen door het water’.','ca. 20 km','Bokrijk Genk'],['🛍️','Hasselt','Shoppen, Japanse Tuin en gezellige terrassen.','ca. 15 km','Hasselt centrum'],['🇳🇱','Maastricht','Historisch centrum, boekhandel Dominicanen en de Maas.','ca. 20 km','Maastricht centrum']];
