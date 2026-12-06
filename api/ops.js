@@ -199,7 +199,10 @@ async function locked(...keys) { const { data } = await load('auth'); let m = 0;
 async function failed(pairs) { try { await mutate('auth', d => { d.fails = d.fails || {}; const now = Date.now(); Object.keys(d.fails).forEach(k => { if ((d.fails[k].t || 0) < now - 3600e3) delete d.fails[k]; }); pairs.forEach(([k, max]) => { const f = d.fails[k] || { n: 0 }; if (f.t && f.t < now - 15 * 60e3) f.n = 0; f.n++; f.t = now; if (f.n >= max) { f.until = now + 15 * 60e3; f.n = 0; } d.fails[k] = f; }); }); } catch (e) {} }
 const can = (u, perm) => u && (ROLES[u.role] || []).includes(perm);
 /** Zelfregistratie personeel: alleen als de eigenaar ze expliciet openzet, of zolang er nog niemand is. */
+/** Vaste eigenaars: hebben altijd toegang als eigenaar (inloggen blijft via Google of e-mailcode). */
+const OWNER_EMAILS = String(process.env.OPS_OWNER_EMAILS || 'jasonbalongo@gmail.com,info@villa-amano.be,info@villa-amano.com').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
 const signupOpen = C => C.staffSignup === true || !(C.staff || []).length;
+const staffTtl = u => (OWNER_EMAILS.includes(String(u.email || '').toLowerCase()) ? 180 : 30) * 864e5;
 const SOLYN_ADMINS = String(process.env.OPS_SOLYN_ADMINS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
 /** Bestaand personeelslid met dit e-mailadres, of (zolang de inschrijving open staat) een nieuwe beheerder. */
 async function staffByEmail(email, name, via) {
@@ -207,11 +210,13 @@ async function staffByEmail(email, name, via) {
   await mutate('config', C => {
     C.staff = C.staff || [];
     let s = C.staff.find(x => x.email === email);
-    if (s && s.active === false) return;
+    const fixedOwner = OWNER_EMAILS.includes(email);
+    if (s && s.active === false && !fixedOwner) return;
+    if (s && fixedOwner) { s.active = true; s.role = 'owner'; }
     if (s && name && (!s.name || s.name === s.email.split('@')[0])) s.name = name;
     if (!s) {
-      if (!signupOpen(C)) return;
-      s = { id: id(), email, name: name || email.split('@')[0], role: (C.staff.length ? 'keuken' : 'owner'), active: true, created: Date.now(), via }; // eerste account = eigenaar, daarna lage rol
+      if (!signupOpen(C) && !fixedOwner) return;
+      s = { id: id(), email, name: name || email.split('@')[0], role: (fixedOwner || !C.staff.length) ? 'owner' : 'keuken', active: true, created: Date.now(), via }; // eerste account = eigenaar, daarna lage rol
       C.staff.push(s);
     }
     user = { id: s.id, name: s.name, role: s.role, email };
@@ -654,7 +659,7 @@ module.exports = async (req, res) => {
       const user = await staffByEmail(String(info.email).toLowerCase(), clean(info.name, 40), 'Google');
       if (!user) return send(res, 403, { error: 'Dit account heeft geen toegang. Vraag de eigenaar om je toe te voegen.' });
       await addLog(user, 'Ingelogd (Google)');
-      return send(res, 200, { token: sign({ ...user, exp: Date.now() + 30 * 864e5 }), user, perms: ROLES[user.role] });
+      return send(res, 200, { token: sign({ ...user, exp: Date.now() + staffTtl(user) }), user, perms: ROLES[user.role] });
     }
     if (a === 'staff-code' && req.method === 'POST') {
       const b = await body(req);
@@ -664,7 +669,7 @@ module.exports = async (req, res) => {
       await failed([['mail:' + ipOf(req), 8], ['mail:' + email, 5]]);
       const { data: C } = await load('config');
       const known = (C.staff || []).some(s => s.email === email && s.active !== false);
-      if (!known && !signupOpen(C)) return send(res, 403, { error: 'Dit e-mailadres heeft geen toegang. Vraag de eigenaar om je toe te voegen.' });
+      if (!known && !signupOpen(C) && !OWNER_EMAILS.includes(email)) return send(res, 403, { error: 'Dit e-mailadres heeft geen toegang. Vraag de eigenaar om je toe te voegen.' });
       const code = String(crypto.randomInt(100000, 1000000));
       await mutate('auth', d => { d.codes = d.codes || {}; const now = Date.now(); Object.keys(d.codes).forEach(k => { if (d.codes[k].exp < now) delete d.codes[k]; }); d.codes[email] = { h: hashPin('code:' + email + ':' + code), exp: now + 10 * 60e3, n: 0 }; });
       mail.use(mcfg(C));
@@ -683,7 +688,7 @@ module.exports = async (req, res) => {
       const user = await staffByEmail(email, clean(b.name, 40), 'e-mail');
       if (!user) return send(res, 403, { error: 'Dit e-mailadres heeft geen toegang' });
       await addLog(user, 'Ingelogd (e-mail)');
-      return send(res, 200, { token: sign({ ...user, exp: Date.now() + 30 * 864e5 }), user, perms: ROLES[user.role] });
+      return send(res, 200, { token: sign({ ...user, exp: Date.now() + staffTtl(user) }), user, perms: ROLES[user.role] });
     }
     if (a === 'login' && req.method === 'POST') {
       return send(res, 410, { error: 'Inloggen met een pincode kan niet meer. Log in met Google of met je e-mailadres.' });
