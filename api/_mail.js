@@ -1,5 +1,5 @@
 // Villa Amano · e-mails via Resend. Env: RESEND_API_KEY, RESEND_FROM, RESEND_REPLY_TO, OPS_NOTIFY_EMAIL (optioneel, komma-gescheiden)
-const SITE = process.env.SITE_URL || 'https://hotel-bilzen.vercel.app';
+const SITE = (/villa-amano\.be/.test(process.env.SITE_URL || '') ? process.env.SITE_URL : 'https://www.villa-amano.be');
 let CFG = {};
 // Afzender altijd op het eigen, geverifieerde domein villa-amano.be (nooit een domein van Solyn of Resend)
 const OWN = /@villa-amano\.be>?\s*$/i;

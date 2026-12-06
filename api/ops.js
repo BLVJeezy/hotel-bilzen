@@ -132,7 +132,7 @@ function verify(token) {
 const qrSig = (t, x) => crypto.createHmac('sha256', secret()).update('qr:' + t + ':' + x).digest('base64url').slice(0, 14);
 const qrCode = (t, x) => 'VA' + t + '-' + x + '-' + qrSig(t, x);
 const invKey = rid => crypto.createHmac('sha256', secret()).update('inv:' + rid).digest('base64url').slice(0, 16);
-const SITE = () => process.env.SITE_URL || 'https://hotel-bilzen.vercel.app';
+const SITE = () => (/villa-amano\.be/.test(process.env.SITE_URL || '') ? process.env.SITE_URL : 'https://www.villa-amano.be');
 const encKey = () => crypto.createHash('sha256').update('enc:' + secret()).digest();
 const enc = v => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', encKey(), iv); const d = Buffer.concat([c.update(String(v), 'utf8'), c.final()]); return 'enc:' + Buffer.concat([iv, c.getAuthTag(), d]).toString('base64url'); };
 const dec = v => { if (!v || !String(v).startsWith('enc:')) return v || ''; try { const b = Buffer.from(String(v).slice(4), 'base64url'), d = crypto.createDecipheriv('aes-256-gcm', encKey(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); } catch (e) { return ''; } };
