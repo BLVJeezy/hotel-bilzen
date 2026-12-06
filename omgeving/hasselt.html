@@ -32,7 +32,7 @@
 .route{margin-top:14px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
 .note{font-size:14px;color:var(--muted)}
 .s .grid2 figure img{aspect-ratio:4/3}
-.cityph img{aspect-ratio:4/3;height:auto}.cityph figcaption{margin-top:8px;font-size:11px;color:var(--muted);letter-spacing:.02em}.cityph figcaption a{color:inherit;text-decoration:underline}
+.cmap{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:4/3;background:#1b1612;border:1px solid rgba(230,184,102,.25)}.cmap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;filter:grayscale(.25) contrast(1.05)}.cmap .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:var(--muted);font-size:14px}.cmap .ph b{font:400 26px var(--serif);color:#efe6d6}.cmap .ph button{cursor:pointer}.cmap+figcaption{margin-top:8px;font-size:12px;color:var(--muted)}.cmap+figcaption a{color:inherit;text-decoration:underline}
 </style>
   <script src="/site-content.js"></script><script src="https://solyn22.lovable.app/api/public/beheer?a=content&site=villa-amano" defer></script><script src="/site-edit.js" defer></script>
 </head>
@@ -68,7 +68,7 @@
     <p>Villa Amano kiest een ander ritme. Je rijdt in ongeveer twintig minuten naar de stad, je zet je auto ’s avonds gratis voor de deur en je slaapt in een van onze vijf edelsteenkamers, omringd door het glooiende landschap van Haspengouw. Geen lawaai onder het raam, wel warm licht, linnen en natuurlijke materialen. Zo combineer je het beste van twee werelden: de stad als speeltuin, de villa als thuisbasis.</p>
     <p class="note">Ook handig voor wie voor het werk of een familiebezoek in Hasselt moet zijn en ’s avonds liever tot rust komt dan nog een terrasje doet.</p>
   </div>
-  <figure class="cityph"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Hasselt_Grote_Markt_-_24416_-_onroerenderfgoed.jpg?width=1280" alt="De Grote Markt van Hasselt met terrassen" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption>Foto: <a href="https://commons.wikimedia.org/wiki/File:Hasselt_Grote_Markt_-_24416_-_onroerenderfgoed.jpg" rel="noopener" target="_blank">Vlaamse Gemeenschap</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license" target="_blank">CC BY 4.0</a> · via Wikimedia Commons</figcaption></figure>
+  <figure class="cityph"><div class="cmap" data-src="https://www.google.com/maps?q=Hasselt%2C+Belgi%C3%AB&z=13&hl=nl&output=embed" data-title="Kaart van Hasselt"><div class="ph"><b>Hasselt op de kaart</b><span>De kaart komt van Google Maps. Google kan daarbij cookies plaatsen.</span><button type="button" class="btn">Toon de kaart</button></div></div><figcaption><a href="https://www.google.com/maps/search/?api=1&query=Hasselt%2C+Belgi%C3%AB" target="_blank" rel="noopener">Open Hasselt in Google Maps</a> · Villa Amano: Wijsstraat 1, Bilzen-Hoeselt</figcaption></figure>
 </div></section>
 
 <section class="s alt"><div class="wrap">
@@ -145,6 +145,7 @@
   <div class="fbottom"><span>© 2026 Villa Amano · Boutique Hotel</span><span><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/algemene-voorwaarden">Algemene voorwaarden</a></span></div>
   <p class="fineprint">Kamer- en gebouwbeelden zijn digitale impressies.</p>
 </div></footer>
+<script id="cmapjs">(function(){function load(el){if(el.querySelector('iframe'))return;var f=document.createElement('iframe');f.src=el.dataset.src;f.title=el.dataset.title;f.loading='lazy';f.referrerPolicy='no-referrer-when-downgrade';f.allowFullscreen=true;el.innerHTML='';el.appendChild(f)}var ok=false;try{ok=localStorage.getItem('va_map')==='1'}catch(e){}document.querySelectorAll('.cmap').forEach(function(el){if(ok)load(el);else el.querySelector('button').addEventListener('click',function(){try{localStorage.setItem('va_map','1')}catch(e){}load(el)})})})();</script>
 <script src="/css/site.js" defer></script>
 </body>
 </html>

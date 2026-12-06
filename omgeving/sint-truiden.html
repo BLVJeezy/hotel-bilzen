@@ -32,7 +32,7 @@
 .route{margin-top:14px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
 .note{font-size:14px;color:var(--muted)}
 .s .grid2 figure img{aspect-ratio:4/3}
-.cityph img{aspect-ratio:4/3;height:auto}.cityph figcaption{margin-top:8px;font-size:11px;color:var(--muted);letter-spacing:.02em}.cityph figcaption a{color:inherit;text-decoration:underline}
+.cmap{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:4/3;background:#1b1612;border:1px solid rgba(230,184,102,.25)}.cmap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;filter:grayscale(.25) contrast(1.05)}.cmap .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:var(--muted);font-size:14px}.cmap .ph b{font:400 26px var(--serif);color:#efe6d6}.cmap .ph button{cursor:pointer}.cmap+figcaption{margin-top:8px;font-size:12px;color:var(--muted)}.cmap+figcaption a{color:inherit;text-decoration:underline}
 </style>
   <script src="/site-content.js"></script><script src="https://solyn22.lovable.app/api/public/beheer?a=content&site=villa-amano" defer></script><script src="/site-edit.js" defer></script>
 </head>
@@ -66,7 +66,7 @@
     <span class="caps">Door de fruitstreek</span><h2 style="margin:8px 0 18px">Sint-Truiden, hart van Haspengouw</h2>
     <p>Sint-Truiden is de bekendste stad van de Belgische fruitstreek. Rond de stad liggen kilometers boomgaarden die in april en mei wit en roze kleuren. In het centrum vind je een grote Markt, de abdijtoren van de oude abdij en een begijnhof dat op de werelderfgoedlijst van UNESCO staat.</p><p>Villa Amano ligt aan de andere kant van Haspengouw, op ongeveer een halfuur rijden. De rit zelf is al mooi: via Tongeren en Borgloon rij je door glooiend fruitland. ’s Avonds kom je terug naar een van onze vijf edelsteenkamers, met gratis parkeren en een privé wellness.</p><p><span class="note">Combineer Sint-Truiden met Tongeren en Borgloon voor een volledige dag Haspengouw.</span></p>
   </div>
-  <figure class="cityph"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Sint-Truiden_Grote_Markt_1.JPG?width=1280" alt="De Grote Markt van Sint-Truiden met de abdijtoren" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption>Foto: <a href="https://commons.wikimedia.org/wiki/File:Sint-Truiden_Grote_Markt_1.JPG" rel="noopener" target="_blank">Torsade de Pointes</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener license" target="_blank">CC0</a> · via Wikimedia Commons</figcaption></figure>
+  <figure class="cityph"><div class="cmap" data-src="https://www.google.com/maps?q=Sint-Truiden%2C+Belgi%C3%AB&z=13&hl=nl&output=embed" data-title="Kaart van Sint-Truiden"><div class="ph"><b>Sint-Truiden op de kaart</b><span>De kaart komt van Google Maps. Google kan daarbij cookies plaatsen.</span><button type="button" class="btn">Toon de kaart</button></div></div><figcaption><a href="https://www.google.com/maps/search/?api=1&query=Sint-Truiden%2C+Belgi%C3%AB" target="_blank" rel="noopener">Open Sint-Truiden in Google Maps</a> · Villa Amano: Wijsstraat 1, Bilzen-Hoeselt</figcaption></figure>
 </div></section>
 
 <section class="s alt"><div class="wrap">
@@ -133,6 +133,7 @@
   <div class="fbottom"><span>© 2026 Villa Amano · Boutique Hotel</span><span><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/algemene-voorwaarden">Algemene voorwaarden</a></span></div>
   <p class="fineprint">Kamer- en gebouwbeelden zijn digitale impressies.</p>
 </div></footer>
+<script id="cmapjs">(function(){function load(el){if(el.querySelector('iframe'))return;var f=document.createElement('iframe');f.src=el.dataset.src;f.title=el.dataset.title;f.loading='lazy';f.referrerPolicy='no-referrer-when-downgrade';f.allowFullscreen=true;el.innerHTML='';el.appendChild(f)}var ok=false;try{ok=localStorage.getItem('va_map')==='1'}catch(e){}document.querySelectorAll('.cmap').forEach(function(el){if(ok)load(el);else el.querySelector('button').addEventListener('click',function(){try{localStorage.setItem('va_map','1')}catch(e){}load(el)})})})();</script>
 <script src="/css/site.js" defer></script>
 </body>
 </html>

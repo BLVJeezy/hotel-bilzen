@@ -32,7 +32,7 @@
 .route{margin-top:14px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
 .note{font-size:14px;color:var(--muted)}
 .s .grid2 figure img{aspect-ratio:4/3}
-.cityph img{aspect-ratio:4/3;height:auto}.cityph figcaption{margin-top:8px;font-size:11px;color:var(--muted);letter-spacing:.02em}.cityph figcaption a{color:inherit;text-decoration:underline}
+.cmap{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:4/3;background:#1b1612;border:1px solid rgba(230,184,102,.25)}.cmap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;filter:grayscale(.25) contrast(1.05)}.cmap .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:var(--muted);font-size:14px}.cmap .ph b{font:400 26px var(--serif);color:#efe6d6}.cmap .ph button{cursor:pointer}.cmap+figcaption{margin-top:8px;font-size:12px;color:var(--muted)}.cmap+figcaption a{color:inherit;text-decoration:underline}
 </style>
   <script src="/site-content.js"></script><script src="https://solyn22.lovable.app/api/public/beheer?a=content&site=villa-amano" defer></script><script src="/site-edit.js" defer></script>
 </head>
@@ -66,7 +66,7 @@
     <span class="caps">Thuis in Bilzen</span><h2 style="margin:8px 0 18px">Een boutique hotel in je eigen stad, of als uitvalsbasis</h2>
     <p>Bilzen ligt op de grens van Haspengouw en de Kempen. In het zuiden glooien de boomgaarden, in het noorden begint het Nationaal Park Hoge Kempen met het Munsterbos. Daartussen ligt een stad met een gezellig centrum rond de Markt, en vlakbij het kasteeldomein van Alden Biesen.</p><p>Villa Amano is een kleinschalig boutique hotel met vijf kamers, elk genoemd naar een edelsteen. Je komt hier om tot rust te komen: een sessie in de privé sauna en het stoombad, een avond aan de draaischijf in het Pottery House tot 22:00, of gewoon een goed ontbijt op het terras. Ideaal voor een weekend weg zonder ver te rijden, voor gasten van een feest of trouw in de buurt, of voor familie die op bezoek komt.</p><p><span class="note">Woon je zelf in Bilzen? Ook de wellness, het Pottery House en een cadeaubon kun je los boeken.</span></p>
   </div>
-  <figure class="cityph"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Bilzen_-_Stadhuis.jpg?width=1280" alt="Het historische stadhuis op de Markt van Bilzen" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption>Foto: <a href="https://commons.wikimedia.org/wiki/File:Bilzen_-_Stadhuis.jpg" rel="noopener" target="_blank">Sonuwe</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener license" target="_blank">CC BY-SA 3.0</a> · via Wikimedia Commons</figcaption></figure>
+  <figure class="cityph"><div class="cmap" data-src="https://www.google.com/maps?q=Bilzen%2C+Belgi%C3%AB&z=13&hl=nl&output=embed" data-title="Kaart van Bilzen"><div class="ph"><b>Bilzen op de kaart</b><span>De kaart komt van Google Maps. Google kan daarbij cookies plaatsen.</span><button type="button" class="btn">Toon de kaart</button></div></div><figcaption><a href="https://www.google.com/maps/search/?api=1&query=Bilzen%2C+Belgi%C3%AB" target="_blank" rel="noopener">Open Bilzen in Google Maps</a> · Villa Amano: Wijsstraat 1, Bilzen-Hoeselt</figcaption></figure>
 </div></section>
 
 <section class="s alt"><div class="wrap">
@@ -133,6 +133,7 @@
   <div class="fbottom"><span>© 2026 Villa Amano · Boutique Hotel</span><span><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a><a href="/algemene-voorwaarden">Algemene voorwaarden</a></span></div>
   <p class="fineprint">Kamer- en gebouwbeelden zijn digitale impressies.</p>
 </div></footer>
+<script id="cmapjs">(function(){function load(el){if(el.querySelector('iframe'))return;var f=document.createElement('iframe');f.src=el.dataset.src;f.title=el.dataset.title;f.loading='lazy';f.referrerPolicy='no-referrer-when-downgrade';f.allowFullscreen=true;el.innerHTML='';el.appendChild(f)}var ok=false;try{ok=localStorage.getItem('va_map')==='1'}catch(e){}document.querySelectorAll('.cmap').forEach(function(el){if(ok)load(el);else el.querySelector('button').addEventListener('click',function(){try{localStorage.setItem('va_map','1')}catch(e){}load(el)})})})();</script>
 <script src="/css/site.js" defer></script>
 </body>
 </html>
