@@ -209,7 +209,7 @@ async function staffByEmail(email, name, via) {
     if (s && name && (!s.name || s.name === s.email.split('@')[0])) s.name = name;
     if (!s) {
       if (C.staffSignup === false) return;
-      s = { id: id(), email, name: name || email.split('@')[0], role: 'owner', active: true, created: Date.now(), via };
+      s = { id: id(), email, name: name || email.split('@')[0], role: (C.staff.length ? 'keuken' : 'owner'), active: true, created: Date.now(), via }; // eerste account = eigenaar, daarna lage rol
       C.staff.push(s);
     }
     user = { id: s.id, name: s.name, role: s.role, email };

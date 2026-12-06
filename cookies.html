@@ -128,8 +128,20 @@
   <p>Al deze waarden staan in localStorage op je eigen toestel. Een sessie die verlopen is, werkt niet meer: je logt dan gewoon opnieuw in. Log je uit, dan wissen we de sessiesleutel meteen.</p>
 
   <h2 id="keuze">6. Je keuze wijzigen</h2>
-  <p>Je kunt je keuze altijd aanpassen. Klik op de knop hieronder: we wissen je bewaarde voorkeur, de pagina laadt opnieuw en je krijgt de cookiemelding weer te zien.</p>
-  <p><button class="btn" type="button" onclick="localStorage.removeItem('va_ck');location.reload()">Cookievoorkeuren wijzigen</button></p>
+  <p>Je kunt je keuze hier altijd aanpassen. Je nieuwe keuze geldt meteen.</p>
+  <div id="ckBox" style="border:1px solid rgba(230,184,102,.35);border-radius:14px;padding:18px 20px;margin:14px 0 18px">
+    <p style="margin:0 0 12px">Je huidige keuze: <b id="ckNow">nog geen keuze</b></p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <button class="btn" type="button" data-ck="min">Alleen noodzakelijk</button>
+      <button class="btn" type="button" data-ck="all">Ook anonieme statistieken</button>
+    </div>
+    <p id="ckMsg" style="margin:12px 0 0;opacity:.8" aria-live="polite"></p>
+  </div>
+  <script>(function(){var L={min:'alleen noodzakelijke cookies',all:'noodzakelijke cookies en anonieme statistieken'};
+  function get(){try{return localStorage.getItem('va_ck')}catch(e){return null}}
+  function show(){var v=get();document.getElementById('ckNow').textContent=L[v]||'nog geen keuze'}
+  document.querySelectorAll('[data-ck]').forEach(function(b){b.addEventListener('click',function(){var v=b.getAttribute('data-ck');try{localStorage.setItem('va_ck',v)}catch(e){}var bn=document.querySelector('.ck');if(bn)bn.remove();show();document.getElementById('ckMsg').textContent='Bewaard. Je keuze: '+L[v]+'.'})});
+  show()})();</script>
   <p>Je toestemming intrekken is even makkelijk als ze geven, en heeft geen gevolgen voor je reservaties of je account.</p>
 
   <h2 id="browser">7. Via je browser</h2>

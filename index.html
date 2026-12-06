@@ -1169,7 +1169,7 @@ function coverflow(root,items,opts={}){
   measure();render();setTimeout(()=>{measure();render()},300);
   return {go,layout:()=>{measure();render()}};
 }
-const cfRooms=coverflow(document.getElementById('cfRooms'),ROOMS.map(r=>({snd:r.id,vid:1,img:r.img,title:r.name,short:'€ '+r.p+' / nacht',meta:`<b>€ ${r.p}</b> / nacht · ${r.tag}`,href:'/kamers/'+r.slug.slice(6),cta:'Bekijk kamer',book:r.id,tint:r.tint,play:'bed'})),{onSound:(k,it)=>AMB.toggle(it.snd),onChange:(k,it)=>AMB.switchTo(it.snd)});
+const cfRooms=coverflow(document.getElementById('cfRooms'),ROOMS.map(r=>({img:r.img,title:r.name,short:'€ '+r.p+' / nacht',meta:`<b>€ ${r.p}</b> / nacht · ${r.tag}`,href:'/kamers/'+r.slug.slice(6),cta:'Bekijk kamer',book:r.id,tint:r.tint,play:'bed'})),{onSound:(k,it)=>AMB.toggle(it.snd),onChange:(k,it)=>AMB.switchTo(it.snd)});
 const ACT_CF=[
  {k:'pottery',img:'pottery',title:'Pottery House',short:'Open tot 22:00',meta:'<b>€ 30</b> vrij atelier · € 385 lessenreeks · open tot 22:00',href:'#boeken',on:'pottery',cta:'Reserveer nu',tint:'#c98d5a',play:'clock'},
  {k:'wellness',img:'wellness',title:'Wellness & ontspanning',short:'10:00–19:30',meta:'<b>€ 35</b> p.p. · max. 3 uur · alleen hotelgasten',href:'#boeken',cta:'Ontdek wellness',tint:'#b06ad0',play:'lotus'},
