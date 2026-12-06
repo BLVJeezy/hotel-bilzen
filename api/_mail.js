@@ -64,13 +64,13 @@ module.exports = {
     const rows = resRows(r), cta = ['Bekijk in je portaal (met QR)', SITE + '/portaal/?nieuw=' + r.id];
     const t = r.kind === 'room' ? 'Je verblijf is bevestigd' : 'Je reservatie is bevestigd';
     const p = [send(g.email, `${t} · ${r.id}`, layout(t, `Dag ${esc(g.name.split(' ')[0])}, we kijken ernaar uit je te ontvangen. Je QR-code staat in je portaal; laat die bij aankomst scannen.`, rows, cta, 'Wijzigen of annuleren kan tot 48 uur voor aankomst, gratis, via je portaal. Daarna is wijzigen niet meer mogelijk.'), text(t, rows, cta), [{ name: 'type', value: 'reservation' }])];
-    if (staff().length) p.push(send(staff(), `Nieuwe reservatie ${r.id} · ${g.name}`, layout('Nieuwe reservatie', `${esc(g.name)} · ${esc(g.email)}${g.phone ? ' · ' + esc(g.phone) : ''}`, rows, ['Open ops', SITE + '/ops/']), text('Nieuwe reservatie', rows), [{ name: 'type', value: 'staff' }]));
+    if (staff().length) p.push(send(staff(), `Nieuwe reservatie ${r.id} · ${g.name}`, layout('Nieuwe reservatie', `${esc(g.name)} · ${esc(g.email)}${g.phone ? ' · ' + esc(g.phone) : ''}`, rows, ['Open ops', SITE + '/va-team-7q4k/']), text('Nieuwe reservatie', rows), [{ name: 'type', value: 'staff' }]));
     return Promise.all(p);
   },
   modified(g, r, old) {
     const t = 'Je reservatie is gewijzigd', rows = [['Was', nice(old.from) + ' – ' + nice(old.to) + ' · ' + old.guests + ' pers.'], ...resRows(r)], cta = ['Bekijk in je portaal', SITE + '/portaal/'];
     const p = [send(g.email, `${t} · ${r.id}`, layout(t, `Dag ${esc(g.name.split(' ')[0])}, dit zijn je nieuwe gegevens. Je QR-code blijft dezelfde.`, rows, cta, 'Wijzigen of annuleren kan tot 48 uur voor aankomst via je portaal.'), text(t, rows, cta), [{ name: 'type', value: 'modified' }])];
-    if (staff().length) p.push(send(staff(), `Gewijzigd: ${r.id} · ${g.name}`, layout('Reservatie gewijzigd', `${esc(g.name)} · ${esc(g.email)}`, rows, ['Open ops', SITE + '/ops/']), text('Reservatie gewijzigd', rows), [{ name: 'type', value: 'staff' }]));
+    if (staff().length) p.push(send(staff(), `Gewijzigd: ${r.id} · ${g.name}`, layout('Reservatie gewijzigd', `${esc(g.name)} · ${esc(g.email)}`, rows, ['Open ops', SITE + '/va-team-7q4k/']), text('Reservatie gewijzigd', rows), [{ name: 'type', value: 'staff' }]));
     return Promise.all(p);
   },
   invoice(g, r, T, inv) {
@@ -88,7 +88,7 @@ module.exports = {
     const rows = [['Datum', nice(o.date) + ' · ' + o.time], ['Waar', o.where === 'terras' ? 'Terras' : 'Op de kamer'], ['Kamer', o.roomName], ['Bestelling', items], ['Inbegrepen', o.included + ' menu(s)'], ['Op je kamerrekening', eur(o.total)], ['Bestelnummer', o.id]];
     const t = 'Je ontbijt is besteld';
     const p = [send(g.email, `${t} · ${nice(o.date)}`, layout(t, 'Het staat klaar op het gekozen tijdstip.', rows, ['Bekijk in je portaal', SITE + '/portaal/']), text(t, rows), [{ name: 'type', value: 'order' }])];
-    if (staff().length) p.push(send(staff(), `Ontbijt ${o.id}${o.via === 'tv' ? ' via tv' : ''} · kamer ${o.room} · ${o.time}`, layout('Nieuwe ontbijtbestelling', esc(g.name), rows, ['Open ops', SITE + '/ops/']), text('Ontbijt', rows), [{ name: 'type', value: 'staff' }]));
+    if (staff().length) p.push(send(staff(), `Ontbijt ${o.id}${o.via === 'tv' ? ' via tv' : ''} · kamer ${o.room} · ${o.time}`, layout('Nieuwe ontbijtbestelling', esc(g.name), rows, ['Open ops', SITE + '/va-team-7q4k/']), text('Ontbijt', rows), [{ name: 'type', value: 'staff' }]));
     return Promise.all(p);
   },
 
@@ -97,7 +97,7 @@ module.exports = {
     if (!staff().length) return Promise.resolve({ skipped: true });
     const items = o.items.map(i => `${i.qty}× ${i.name}`).concat(o.extras.map(e => e.name)).join(', ');
     const rows = [['Datum', nice(o.date) + ' · ' + o.time], ['Waar', o.where === 'terras' ? 'Terras' : 'Op de kamer'], ['Kamer', o.roomName], ['Bestelling', items], ['Inbegrepen', o.included + ' menu(s)'], ['Op de kamerrekening', eur(o.total)], ['Bestelnummer', o.id], ['Via', o.via === 'tv' ? 'Tv op de kamer' : 'Portaal']];
-    return send(staff(), `Ontbijt ${o.id}${o.via === 'tv' ? ' via tv' : ''} · kamer ${o.room} · ${o.time}`, layout('Nieuwe ontbijtbestelling', esc(o.guestName || ''), rows, ['Open ops', SITE + '/ops/']), text('Ontbijt', rows), [{ name: 'type', value: 'staff' }]);
+    return send(staff(), `Ontbijt ${o.id}${o.via === 'tv' ? ' via tv' : ''} · kamer ${o.room} · ${o.time}`, layout('Nieuwe ontbijtbestelling', esc(o.guestName || ''), rows, ['Open ops', SITE + '/va-team-7q4k/']), text('Ontbijt', rows), [{ name: 'type', value: 'staff' }]);
   },
   loginCode(to, code) {
     const t = 'Je inlogcode';
@@ -135,13 +135,13 @@ module.exports = {
     const rows = [['Kamer', r.roomName], ['Verblijf', nice(r.from) + ' – ' + nice(r.to)], ['Totaal', eur(T.total)], ['Betaald', eur(T.paid)], ['Saldo', eur(T.due)]];
     const cta = ['Download je factuur', SITE + inv];
     const p = [send(g.email, 'Uitgecheckt · factuur Villa Amano', layout(t, 'Goede reis! Hieronder je overzicht en je factuur.', rows, cta), text(t, rows, cta), [{ name: 'type', value: 'checked-out' }])];
-    if (staff().length) p.push(send(staff(), `Uitgecheckt: ${r.roomName} · ${g.name}`, layout('Gast uitgecheckt', `${esc(g.name)} heeft online uitgecheckt. ${T.due ? '<b style="color:#e6b866">Nog open: ' + eur(T.due) + '</b>' : 'Volledig betaald.'}`, rows, ['Open ops', SITE + '/ops/']), text('Uitgecheckt', rows), [{ name: 'type', value: 'staff' }]));
+    if (staff().length) p.push(send(staff(), `Uitgecheckt: ${r.roomName} · ${g.name}`, layout('Gast uitgecheckt', `${esc(g.name)} heeft online uitgecheckt. ${T.due ? '<b style="color:#e6b866">Nog open: ' + eur(T.due) + '</b>' : 'Volledig betaald.'}`, rows, ['Open ops', SITE + '/va-team-7q4k/']), text('Uitgecheckt', rows), [{ name: 'type', value: 'staff' }]));
     return Promise.all(p);
   },
   checkinDone(g, r) {
     if (!staff().length) return;
     const c = r.checkin || {}, rows = [['Kamer', r.roomName], ['Aankomst', nice(r.from) + (c.arrival ? ' · rond ' + c.arrival : '')], ['Gasten', r.guests], ...(c.plate ? [['Nummerplaat', c.plate]] : []), ...(c.wishes ? [['Wensen', c.wishes]] : [])];
-    return send(staff(), `Online ingecheckt: ${g.name} · ${nice(r.from)}`, layout('Gast is online ingecheckt', esc(g.name), rows, ['Open ops', SITE + '/ops/']), text('Online ingecheckt', rows), [{ name: 'type', value: 'staff' }]);
+    return send(staff(), `Online ingecheckt: ${g.name} · ${nice(r.from)}`, layout('Gast is online ingecheckt', esc(g.name), rows, ['Open ops', SITE + '/va-team-7q4k/']), text('Online ingecheckt', rows), [{ name: 'type', value: 'staff' }]);
   },
   preview(name) {
     const g = { name: 'Sofie Peeters', email: 'sofie@voorbeeld.be', phone: '+32 470 12 34 56' };

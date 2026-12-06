@@ -10,9 +10,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Amano Ops">
 <title>Villa Amano · Operations</title>
-<link rel="manifest" href="/ops/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/ops/icon-192.png">
-<link rel="icon" href="/ops/icon-192.png">
+<link rel="manifest" href="/va-team-7q4k/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/va-team-7q4k/icon-192.png">
+<link rel="icon" href="/va-team-7q4k/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@300;400;500&family=Wittgenstein&display=swap" rel="stylesheet">
 <style>
@@ -385,7 +385,7 @@ async function start(){try{S=await api('bootstrap')}catch(e){return}if(/[?&]next
  $('#tabs').innerHTML=`<div class="sb-top"><img src="/img/logo_full.png" alt="Villa Amano" onerror="this.src='/img/logo_a.png'"><span class="caps">Operations center</span><button class="sb-scan" onclick="scanOpen()"><svg><use href="#i-scan"/></svg>Scan QR-code</button></div>`+tabs.map(t=>`<button data-t="${t[0]}"><svg><use href="#${t[2]}"/></svg>${t[1]}${t[0]==='orders'?'<span class="bd hide" id="bd"></span>':''}</button>`).join('')+sbTools()+`<div class="sb-me"><b>${esc(S.user.name[0]||'?')}</b><div><span>${esc(S.user.name)}</span><small>${ROLE_NL[S.user.role]}</small></div></div><a class="sb-web" href="/" target="_blank">Website openen ↗</a>`;
  $('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)go(b.dataset.t)};
  const h=location.hash.slice(1);go(tabs.some(t=>t[0]===h)?h:S.user.role==='keuken'?'orders':'today');
- if('serviceWorker' in navigator)navigator.serviceWorker.register('/ops/sw.js').catch(()=>{});
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('/va-team-7q4k/sw.js').catch(()=>{});
  clearInterval(pollT);pollT=setInterval(poll,8000);badge()}
 function TOOLS(){const P=S.perms,o=S.user.role==='owner';return [
  P.includes('agenda')&&['agenda','Agenda & events','i-agenda',"go('agenda')"],
@@ -417,7 +417,7 @@ async function poll(){if(!S.perms||!S.perms.includes('orders')||document.hidden&
  try{const r=await api('orders');const fresh=r.orders.filter(o=>!seenOrders.has(o.id));S.orders=r.orders;
   if(fresh.length){fresh.forEach(o=>seenOrders.add(o.id));chime();navigator.vibrate&&navigator.vibrate([120,60,120]);
    toast(`Nieuwe bestelling · ${fresh[0].roomName} · ${fresh[0].time}`);
-   if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker){navigator.serviceWorker.ready.then(sw=>sw.showNotification('Nieuwe ontbijtbestelling',{body:`${fresh[0].roomName} · ${fresh[0].time} · ${fresh[0].items.map(i=>i.qty+'× '+i.name).join(', ')}`,icon:'/ops/icon-192.png',badge:'/ops/icon-192.png',tag:fresh[0].id,vibrate:[120,60,120]}))}
+   if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker){navigator.serviceWorker.ready.then(sw=>sw.showNotification('Nieuwe ontbijtbestelling',{body:`${fresh[0].roomName} · ${fresh[0].time} · ${fresh[0].items.map(i=>i.qty+'× '+i.name).join(', ')}`,icon:'/va-team-7q4k/icon-192.png',badge:'/va-team-7q4k/icon-192.png',tag:fresh[0].id,vibrate:[120,60,120]}))}
    fresh.forEach(o=>o._new=1)}
   if(TAB==='orders'||TAB==='today')render();badge()}catch(e){}}
 function badge(){const n=(S.orders||[]).filter(o=>o.status==='nieuw').length,b=$('#bd');if(b){b.textContent=n;b.classList.toggle('hide',!n)}}

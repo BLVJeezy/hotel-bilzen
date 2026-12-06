@@ -180,7 +180,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const op = await ctx.newPage(); op.on('pageerror', e => errs.push('ops: ' + e.message));
   await op.addInitScript(t => localStorage.setItem('va_ops_t', t), OWNER);
   await op.setViewportSize({ width: 1280, height: 900 });
-  await op.goto(B + '/ops/'); await sleep(1500);
+  await op.goto(B + '/va-team-7q4k/'); await sleep(1500);
   await op.evaluate(() => tvView('kamers')); await sleep(800);
   ok('Ops · Smart TV → Kamers: status, toestel, taal', /Online|Offline/.test(await op.textContent('#app')) && /Browser|iPhone/.test(await op.textContent('#app')));
   await op.screenshot({ path: path.join(OUT, '20-ops-kamers.png'), fullPage: true });

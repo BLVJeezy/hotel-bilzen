@@ -5,7 +5,7 @@ Pagina's met noindex en voorbije events staan er niet in."""
 import glob, os, re, datetime, subprocess
 R = os.path.dirname(os.path.abspath(__file__))
 B = 'https://www.villa-amano.be'
-SKIP = ('/ops/', '/portaal/', '/tv/', '/qr/', '/vid/', '/node_modules/')
+SKIP = ('/va-team-7q4k/', '/portaal/', '/tv/', '/qr/', '/vid/', '/node_modules/')
 PAST = ('/agenda/sound-bath', '/agenda/raku-avond')
 today = datetime.date.today().isoformat()
 dirty = set(subprocess.run(['git', 'status', '--porcelain'], cwd=R, capture_output=True, text=True).stdout.split())

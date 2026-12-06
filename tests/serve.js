@@ -8,7 +8,7 @@ http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname === '/api/ops') return ops(req, res);
   let p = u.pathname; if (p === '/cast' || p === '/cast/') p = '/cast/index.html'; if (p === '/tv') { res.writeHead(302, { location: '/cast' }); return res.end(); }
-  if (p === '/admin') p = '/ops/index.html'; if (p.endsWith('/')) p += 'index.html';
+   if (p.endsWith('/')) p += 'index.html';
   const f = path.join(ROOT, path.normalize(p)); if (!f.startsWith(ROOT)) { res.statusCode = 403; return res.end(); }
   fs.stat(f, (e, st) => {
     if (e || !st.isFile()) { res.statusCode = 404; return res.end('nf'); }

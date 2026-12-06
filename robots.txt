@@ -3,8 +3,6 @@ Allow: /
 Allow: /ontbijt-info
 Disallow: /ontbijt
 Disallow: /ontbijt.html
-Disallow: /ops
-Disallow: /admin
 Disallow: /portaal
 
 Sitemap: https://www.villa-amano.be/sitemap.xml

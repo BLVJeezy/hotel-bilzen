@@ -2,10 +2,6 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/admin",
-      "destination": "/ops/"
-    },
-    {
       "source": "/ontbijt",
       "destination": "/ontbijt.html"
     },
@@ -60,15 +56,19 @@
       ]
     },
     {
-      "source": "/ops/(.*)",
+      "source": "/va-team-7q4k/(.*)",
       "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
         },
         {
-          "key": "Cache-Control",
-          "value": "no-cache"
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
         }
       ]
     },

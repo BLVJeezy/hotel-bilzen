@@ -198,6 +198,8 @@ const ipOf = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].t
 async function locked(...keys) { const { data } = await load('auth'); let m = 0; keys.forEach(k => { const f = (data.fails || {})[k]; if (f && f.until > Date.now()) m = Math.max(m, Math.ceil((f.until - Date.now()) / 60000)); }); return m; }
 async function failed(pairs) { try { await mutate('auth', d => { d.fails = d.fails || {}; const now = Date.now(); Object.keys(d.fails).forEach(k => { if ((d.fails[k].t || 0) < now - 3600e3) delete d.fails[k]; }); pairs.forEach(([k, max]) => { const f = d.fails[k] || { n: 0 }; if (f.t && f.t < now - 15 * 60e3) f.n = 0; f.n++; f.t = now; if (f.n >= max) { f.until = now + 15 * 60e3; f.n = 0; } d.fails[k] = f; }); }); } catch (e) {} }
 const can = (u, perm) => u && (ROLES[u.role] || []).includes(perm);
+/** Zelfregistratie personeel: alleen als de eigenaar ze expliciet openzet, of zolang er nog niemand is. */
+const signupOpen = C => C.staffSignup === true || !(C.staff || []).length;
 const SOLYN_ADMINS = String(process.env.OPS_SOLYN_ADMINS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
 /** Bestaand personeelslid met dit e-mailadres, of (zolang de inschrijving open staat) een nieuwe beheerder. */
 async function staffByEmail(email, name, via) {
@@ -208,7 +210,7 @@ async function staffByEmail(email, name, via) {
     if (s && s.active === false) return;
     if (s && name && (!s.name || s.name === s.email.split('@')[0])) s.name = name;
     if (!s) {
-      if (C.staffSignup === false) return;
+      if (!signupOpen(C)) return;
       s = { id: id(), email, name: name || email.split('@')[0], role: (C.staff.length ? 'keuken' : 'owner'), active: true, created: Date.now(), via }; // eerste account = eigenaar, daarna lage rol
       C.staff.push(s);
     }
@@ -638,7 +640,7 @@ module.exports = async (req, res) => {
     if (a === 'staff-auth') {
       const { data: C } = await load('config');
       mail.use(mcfg(C));
-      return send(res, 200, { google: process.env.GOOGLE_CLIENT_ID || C.googleClientId || null, signup: C.staffSignup !== false, mail: mail.status().on });
+      return send(res, 200, { google: process.env.GOOGLE_CLIENT_ID || C.googleClientId || null, signup: signupOpen(C), mail: mail.status().on });
     }
     if (a === 'staff-google' && req.method === 'POST') {
       const b = await body(req);
@@ -662,7 +664,7 @@ module.exports = async (req, res) => {
       await failed([['mail:' + ipOf(req), 8], ['mail:' + email, 5]]);
       const { data: C } = await load('config');
       const known = (C.staff || []).some(s => s.email === email && s.active !== false);
-      if (!known && C.staffSignup === false) return send(res, 403, { error: 'Dit e-mailadres heeft geen toegang. Vraag de eigenaar om je toe te voegen.' });
+      if (!known && !signupOpen(C)) return send(res, 403, { error: 'Dit e-mailadres heeft geen toegang. Vraag de eigenaar om je toe te voegen.' });
       const code = String(crypto.randomInt(100000, 1000000));
       await mutate('auth', d => { d.codes = d.codes || {}; const now = Date.now(); Object.keys(d.codes).forEach(k => { if (d.codes[k].exp < now) delete d.codes[k]; }); d.codes[email] = { h: hashPin('code:' + email + ':' + code), exp: now + 10 * 60e3, n: 0 }; });
       mail.use(mcfg(C));
@@ -950,7 +952,7 @@ module.exports = async (req, res) => {
       out.tech = tech; out.hasAdmin = !!C.adminPinHash;
       if (tech && ((C.mail && C.mail.key && !String(C.mail.key).startsWith('enc:')) || (C.biz && C.biz.mollieKey && !String(C.biz.mollieKey).startsWith('enc:')))) await mutate('config', X => { if (X.mail && X.mail.key && !String(X.mail.key).startsWith('enc:')) X.mail.key = enc(X.mail.key); if (X.biz && X.biz.mollieKey && !String(X.biz.mollieKey).startsWith('enc:')) X.biz.mollieKey = enc(X.biz.mollieKey); });
       if (can(u, 'prices')) out.prices = C.prices;
-      if (can(u, 'staff')) { out.staff = C.staff.map(s => ({ id: s.id, name: s.name, role: s.role, email: s.email || '', active: s.active !== false })); out.staffSignup = C.staffSignup !== false; }
+      if (can(u, 'staff')) { out.staff = C.staff.map(s => ({ id: s.id, name: s.name, role: s.role, email: s.email || '', active: s.active !== false })); out.staffSignup = C.staffSignup === true; }
       if (can(u, 'log')) out.log = (await load('log')).data.log.slice(0, 120);
       if (can(u, 'guests')) { const { data: G } = await load('guests'); out.guests = G.guests.map(g => ({ id: g.id, name: g.name, email: g.email, phone: g.phone, memberships: g.memberships || {}, n: G.reservations.filter(r => r.guestId === g.id && r.status !== 'geannuleerd').length })); out.reservations = G.reservations.slice(-200).map(r => r.checkin ? { ...r, checkin: { arrival: r.checkin.arrival, plate: r.checkin.plate, wishes: r.checkin.wishes, t: r.checkin.t } } : r); out.requests = G.requests.slice(0, 100); out.plans = PLANS; }
       out.store = hasStore();
