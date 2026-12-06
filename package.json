@@ -2,6 +2,7 @@
   "name": "villa-amano",
   "private": true,
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "@vercel/blob": "^2.8.2",
     "pdf-lib": "^1.17.1"
   }

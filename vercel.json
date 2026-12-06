@@ -154,5 +154,10 @@
       "destination": "/cast",
       "permanent": false
     }
-  ]
+  ],
+  "functions": {
+    "api/ops.js": {
+      "includeFiles": "api/_assets/**"
+    }
+  }
 }
