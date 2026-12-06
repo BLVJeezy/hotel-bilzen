@@ -1,8 +1,10 @@
 // Villa Amano · e-mails via Resend. Env: RESEND_API_KEY, RESEND_FROM, RESEND_REPLY_TO, OPS_NOTIFY_EMAIL (optioneel, komma-gescheiden)
 const SITE = process.env.SITE_URL || 'https://hotel-bilzen.vercel.app';
 let CFG = {};
-const FROM = () => process.env.RESEND_FROM || CFG.from || 'Villa Amano <onboarding@resend.dev>';
-const REPLY = () => process.env.RESEND_REPLY_TO || CFG.replyTo || 'info@villa-amano.com';
+// Afzender altijd op het eigen, geverifieerde domein villa-amano.be (nooit een domein van Solyn of Resend)
+const OWN = /@villa-amano\.be>?\s*$/i;
+const FROM = () => [process.env.RESEND_FROM, CFG.from].find(v => v && OWN.test(v)) || 'Villa Amano <info@villa-amano.be>';
+const REPLY = () => [process.env.RESEND_REPLY_TO, CFG.replyTo].find(v => v && OWN.test(v)) || 'info@villa-amano.be';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nice = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
 const eur = n => '€ ' + Number(n || 0).toLocaleString('nl-BE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -60,13 +62,13 @@ module.exports = {
     const cta = ['Open je portaal', SITE + '/portaal/'];
     return send(g.email, 'Welkom bij Villa Amano', layout(t, 'Je account is aangemaakt. In je portaal vind je je reservaties met QR-code, bestel je ontbijt en boek je pottery- en wellnessmomenten.', null, cta, 'Tip: zet het portaal op je beginscherm, dan werkt het als een app.'), text(t, null, cta), [{ name: 'type', value: 'welcome' }]);
   },
-  reservation(g, r, inv) {
+  reservation(g, r, inv, opt) {
     const rows = resRows(r), cta = ['Bekijk in je portaal (met QR)', SITE + '/portaal/?nieuw=' + r.id];
     const t = r.kind === 'room' ? 'Je verblijf is bevestigd' : 'Je reservatie is bevestigd';
     const att = inv && inv.pdf ? [{ filename: inv.name, content: inv.pdf.toString('base64') }] : null;
     const paid = att ? ' Je betaling is goed ontvangen; de factuur zit als PDF in bijlage.' : '';
     const p = [send(g.email, `${t} · ${r.id}`, layout(t, `Dag ${esc(g.name.split(' ')[0])}, we kijken ernaar uit je te ontvangen.${paid} Je QR-code staat in je portaal; laat die bij aankomst scannen.`, rows, cta, 'Wijzigen of annuleren kan tot 48 uur voor aankomst, gratis, via je portaal. Daarna is wijzigen niet meer mogelijk.'), text(t, rows, cta), [{ name: 'type', value: 'reservation' }], att)];
-    if (staff().length) p.push(send(staff(), `Nieuwe reservatie ${r.id} · ${g.name}`, layout('Nieuwe reservatie', `${esc(g.name)} · ${esc(g.email)}${g.phone ? ' · ' + esc(g.phone) : ''}`, rows, ['Open ops', SITE + '/va-team-7q4k/']), text('Nieuwe reservatie', rows), [{ name: 'type', value: 'staff' }]));
+    if (staff().length && !(opt && opt.noStaff)) p.push(send(staff(), `Nieuwe reservatie ${r.id} · ${g.name}`, layout('Nieuwe reservatie', `${esc(g.name)} · ${esc(g.email)}${g.phone ? ' · ' + esc(g.phone) : ''}`, rows, ['Open ops', SITE + '/va-team-7q4k/']), text('Nieuwe reservatie', rows), [{ name: 'type', value: 'staff' }]));
     return Promise.all(p);
   },
   modified(g, r, old) {

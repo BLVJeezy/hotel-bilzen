@@ -6,10 +6,10 @@ const nightsOf = (f, t) => Math.max(0, Math.round((new Date(t + 'T12:00Z') - new
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
 const BIZ_DEFAULTS = {
-  company: 'Villa Amano', legal: '', vat: '', address: 'Wijsstraat 1, 3740 Bilzen-Hoeselt', iban: '', email: 'info@villa-amano.com',
+  company: 'Villa Amano', legal: '', vat: '', address: 'Wijsstraat 1, 3740 Bilzen-Hoeselt', iban: '', email: 'info@villa-amano.be',
   vatLogies: 6, vatFood: 12, vatOther: 21, touristTax: 0, deposit: 30, mollie: false,
 };
-const biz = C => ({ ...BIZ_DEFAULTS, ...(C.biz || {}), mollie: !!(process.env.MOLLIE_API_KEY || (C.biz || {}).mollieKey || (C.biz || {}).mollieTest || (C.biz || {}).mollieLive) });
+const biz = C => ({ ...BIZ_DEFAULTS, ...(C.biz || {}), email: (((C.biz || {}).email || '').replace(/@villa-amano\.com$/i, '@villa-amano.be')) || BIZ_DEFAULTS.email, mollie: !!(process.env.MOLLIE_API_KEY || (C.biz || {}).mollieKey || (C.biz || {}).mollieTest || (C.biz || {}).mollieLive) });
 
 // factuurregels (bedragen incl. btw)
 function lines(C, r) {

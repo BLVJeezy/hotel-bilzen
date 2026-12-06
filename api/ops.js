@@ -171,10 +171,8 @@ async function settlePay(C, pid, known) {
   if (p.status === 'paid') await addLog(null, `${p._mode === 'test' ? 'TESTbetaling' : 'Online betaling'} ontvangen · ${rid} · € ${p.amount.value} · ${nm}`);
   if (became === 'ok') {
     await addLog({ name: nm }, `Reservatie ${rid} bevestigd na betaling`);
-    let inv = null;
-    try { const no = await ensureInvoiceNo(rid); const { data: G1 } = await load('guests'); const r1 = G1.reservations.find(x => x.id === rid) || r0; const g1 = G1.guests.find(x => x.id === r1.guestId) || {};
-      const B = BZ.biz(C); inv = { name: `Factuur-${no}-Villa-Amano.pdf`, pdf: await PDF.invoicePdf({ biz: B, guest: g1, r: r1, T: BZ.totals(C, r1), no, date: r1.invoiceDate || today() }) };
-      await addLog(null, `Factuur ${no} gemaakt en meegestuurd · ${nm}`); } catch (e) { console.error('pdf', e && e.message); }
+    const inv = await invoiceFor(C, rid);
+    if (inv) await addLog(null, `Factuur ${inv.no} gemaakt en meegestuurd · ${nm}`);
     const { data: G } = await load('guests'); const g = G.guests.find(x => x.id === r0.guestId);
     if (g) await sendMail('reservation', g, r0, inv);
     if (r0.kind === 'room' && r0.from <= today()) { try { await tvSync(); } catch (e) {} }
@@ -184,6 +182,11 @@ async function settlePay(C, pid, known) {
     await addLog({ name: nm }, `Reservatie ${rid} vervallen · betaling ${p.status === 'canceled' ? 'geannuleerd' : p.status === 'expired' ? 'verlopen' : 'mislukt'}`);
   }
   return { status: r0.status, pay: p.status };
+}
+async function invoiceFor(C, rid) {
+  try { const no = await ensureInvoiceNo(rid); const { data: G1 } = await load('guests'); const r1 = G1.reservations.find(x => x.id === rid); if (!r1) return null; const g1 = G1.guests.find(x => x.id === r1.guestId) || {};
+    return { no, name: `Factuur-${no}-Villa-Amano.pdf`, pdf: await PDF.invoicePdf({ biz: BZ.biz(C), guest: g1, r: r1, T: BZ.totals(C, r1), no, date: r1.invoiceDate || today() }) };
+  } catch (e) { console.error('pdf', e && e.message); return null; }
 }
 async function ensureInvoiceNo(rid) {
   const { data: C } = await load('config'); const old = C.invoiceSeq || {}; let no = null;
@@ -1186,6 +1189,19 @@ module.exports = async (req, res) => {
       if (out === 'bad') return send(res, 400, { error: 'Geef een omschrijving en een bedrag' });
       await addLog(u, `${out.invoiceNo ? 'Factuur ' + out.invoiceNo : 'Leverbon ' + out.id} · ${what}`);
       return send(res, 200, { ok: true });
+    }
+    if (a === 'mail-confirm') {
+      if (!can(u, 'guests')) return send(res, 403, { error: 'Geen toegang' });
+      const { data: C } = await load('config'); const { data: G } = await load('guests');
+      const r = b.id ? G.reservations.find(x => x.id === b.id) : G.reservations.filter(x => x.status === 'bevestigd').slice(-1)[0];
+      if (!r || r.status !== 'bevestigd') return send(res, 404, { error: 'Geen bevestigde reservatie gevonden' });
+      const g = G.guests.find(x => x.id === r.guestId); if (!g) return send(res, 404, { error: 'Gast niet gevonden' });
+      const paid = BZ.totals(C, r).due <= 0.005 && (r.payments || []).some(p => p.status === 'paid');
+      const inv = paid ? await invoiceFor(C, r.id) : null;
+      const { data: C2 } = await load('config'); mail.use(mcfg(C2));
+      const out = await mail.reservation(g, r, inv, { noStaff: true });
+      await addLog(u, `Bevestigingsmail opnieuw verstuurd · ${r.id}${inv ? ' + factuur ' + inv.no : ''}`);
+      return send(res, 200, { ok: true, id: r.id, to: g.email, invoice: inv ? inv.no : null, result: out });
     }
     if (a === 'invoice-make' || a === 'invoice-mail' || a === 'peppol-send') {
       if (!can(u, 'guests')) return send(res, 403, { error: 'Geen toegang' });
