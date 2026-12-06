@@ -779,7 +779,7 @@ async function bizSheet(){let B;try{B=await api('biz-get')}catch(e){toast(e.mess
   <label class="field"><span>Live-sleutel (live_…) ${B.mollieHasLive?'· ingesteld':''}</span><input id="mkl" placeholder="${B.mollieHasLive?'ingesteld · leeg laten om te behouden':'live_… (vul in zodra het Mollie-account geactiveerd is)'}" autocapitalize="off" spellcheck="false"></label>
  </div>
  <div class="card" style="padding:12px 14px;margin-bottom:12px"><label class="row" style="padding:0;gap:12px"><div class="tx"><b>Echte betalingen (live)</b><small>${B.mollieHasLive?'Uit = testbetalingen, aan = echt geld.':'Kan pas aan als er een live-sleutel is.'}</small></div><input type="checkbox" id="mlive" ${B.mollieWanted==='live'?'checked':''} ${B.mollieHasLive?'':'disabled'} style="width:22px;height:22px"></label></div>
- <button class="b2 full" id="mchk" style="margin-bottom:10px">Test de verbinding met Mollie</button><p class="k" id="mchkr" style="margin:-4px 0 10px"></p>
+ <button class="btn2" id="mchk" style="width:100%;margin-bottom:10px;color:var(--gold2)">Test de verbinding met Mollie</button><p class="k" id="mchkr" style="margin:-4px 0 10px"></p>
  <button class="cta full" id="bs">Opslaan</button>`);
  $('#mchk').onclick=async()=>{$('#mchkr').textContent='Bezig…';try{const r=await api('mollie-check');$('#mchkr').innerHTML=`Test: ${esc(r.test)}<br>Live: ${esc(r.live)}<br>Actief: <b>${r.active||'geen'}</b>`}catch(e){$('#mchkr').textContent=e.message}};
  $('#bs').onclick=async()=>{const b={};document.querySelectorAll('#sheet [data-k]').forEach(i=>b[i.dataset.k]=i.value.trim());

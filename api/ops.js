@@ -68,8 +68,9 @@ function quote(cfg, r) {
     if (r.extras.ontbijt) t += (r.bfPrice || 25) * g * n; if (r.extras.well) t += 35 * g; if (r.extras.bike) t += 45 * g * n; if (r.extras.late) t += 45;
     return { total: t, nights: n };
   }
-  const base = r.kind === 'lessen' ? 385 : 30;
-  return { total: base * r.guests + (r.member ? 0 : 25 * r.guests), nights: 0 };
+  // exact de prijs die de website en het portaal tonen; geen extra toeslagen
+  if (r.kind === 'lessen') return { total: 385 * r.guests, nights: 0 };
+  return { total: r.member ? 0 : 30 * r.guests, nights: 0 };
 }
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
 const today = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10);
@@ -885,7 +886,7 @@ module.exports = async (req, res) => {
           r.eventId = ev.id; r.title = ev.title; r.date = ev.date; r.time = ev.time;
         } else {
           if (!isDate(b.date) || b.date < today()) return send(res, 400, { error: 'Kies een geldige datum' });
-          r.date = b.date; r.member = !!(g.memberships['pottery-lid'] && g.memberships['pottery-lid'].status === 'actief') || !!b.member;
+          r.date = b.date; r.member = !!(g.memberships['pottery-lid'] && g.memberships['pottery-lid'].status === 'actief');
           if (/^\d{2}:\d{2}$/.test(b.time || '')) r.time = b.time;
         }
         if (kind === 'wellness') { const wm = Object.entries(g.memberships || {}).some(([k, m]) => /^wellness/.test(k) && m.status === 'actief'); r.total = wm ? 0 : 35 * r.guests; r.member = wm; }
