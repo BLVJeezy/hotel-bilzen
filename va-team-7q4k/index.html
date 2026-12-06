@@ -309,6 +309,13 @@ button{cursor:pointer}
    <label class="field"><span>E-mailadres</span><input id="lgMail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="naam@voorbeeld.be" required></label>
    <button class="cta full" type="submit" id="lgSend">Stuur mij een code</button>
   </form>
+  <button type="button" class="ghostlink hide" id="lgPwOpen">Inloggen met wachtwoord</button>
+  <form id="pwForm" class="hide">
+   <label class="field"><span>E-mailadres</span><input id="pwMail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" placeholder="naam@voorbeeld.be" required></label>
+   <label class="field"><span>Wachtwoord</span><input id="pwPass" type="password" autocomplete="current-password" required></label>
+   <button class="cta full" type="submit" id="pwGo">Inloggen</button>
+   <button type="button" class="ghostlink" id="pwBack">Inloggen met een code</button>
+  </form>
   <form id="codeForm" class="hide">
    <p class="lg-note" id="lgSent"></p>
    <label class="field"><span>Code uit de e-mail</span><input id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="123456" required></label>
@@ -350,7 +357,7 @@ try{TOKEN=localStorage.getItem('va_ops_t')}catch(e){}
 function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast show'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',2600)}
 async function api(a,body){const r=await fetch('/api/ops?a='+a,{method:body?'POST':'GET',headers:{'content-type':'application/json',...(TOKEN?{authorization:'Bearer '+TOKEN}:{})},body:body?JSON.stringify(body):undefined});
  let j={};try{j=await r.json()}catch(e){}
- if(r.status===401&&a!=='login'){logout(true);throw new Error(j.error||'Log opnieuw in')}
+ if(r.status===401&&a!=='login'&&a!=='staff-pw'){logout(true);throw new Error(j.error||'Log opnieuw in')}
  if(!r.ok)throw Object.assign(new Error(j.error||'Er ging iets mis'),{data:j});return j}
 
 /* ---------- LOGIN: Google of een code per e-mail ---------- */
@@ -363,6 +370,10 @@ $('#codeForm').onsubmit=async e=>{e.preventDefault();const b=$('#lgGo');b.disabl
  try{loggedIn(await api('staff-verify',{email:lgEmail,name:$('#lgName').value,code:$('#lgCode').value}))}catch(x){$('#lgP').textContent=x.message;$('#lgCode').select()}finally{b.disabled=false}};
 $('#lgCode').oninput=()=>{if(/^\d{6}$/.test($('#lgCode').value))$('#codeForm').requestSubmit()};
 $('#lgBack').onclick=()=>{$('#codeForm').classList.add('hide');$('#mailForm').classList.remove('hide');$('#lgP').textContent='Vul je naam en e-mailadres in. Je krijgt een code per mail om in te loggen.';$('#lgMail').focus()};
+$('#lgPwOpen').onclick=()=>{$('#mailForm').classList.add('hide');$('#codeForm').classList.add('hide');$('#lgPwOpen').classList.add('hide');$('#pwForm').classList.remove('hide');$('#lgP').textContent='Log in met je e-mailadres en wachtwoord.';$('#pwMail').focus()};
+$('#pwBack').onclick=()=>{$('#pwForm').classList.add('hide');$('#mailForm').classList.remove('hide');$('#lgPwOpen').classList.remove('hide');$('#lgP').textContent='Vul je naam en e-mailadres in. Je krijgt een code per mail om in te loggen.'};
+$('#pwForm').onsubmit=async e=>{e.preventDefault();const b=$('#pwGo');b.disabled=true;
+ try{loggedIn(await api('staff-pw',{email:$('#pwMail').value.trim().toLowerCase(),password:$('#pwPass').value}))}catch(x){$('#lgP').textContent=x.message;$('#pwPass').select()}finally{b.disabled=false}};
 let gisLoaded=false;
 function googleButton(cid){if(gisLoaded)return;gisLoaded=true;const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
  sc.onload=()=>{try{google.accounts.id.initialize({client_id:cid,callback:async c=>{try{loggedIn(await api('staff-google',{credential:c.credential}))}catch(x){$('#lgP').textContent=x.message}}});
@@ -372,6 +383,7 @@ async function showLogin(){$('#login').classList.remove('hide');$('#shell').clas
  try{const [st,au]=await Promise.all([fetch('/api/ops?a=setup-needed').then(r=>r.json()),fetch('/api/ops?a=staff-auth').then(r=>r.json())]);
   $('#lgWarn').innerHTML=st.store?'':'<div class="warn"><b>Opslag nog niet gekoppeld.</b> Maak in Vercel een Blob-store aan en koppel die aan dit project. Tot dan wordt niets bewaard.</div>';
   if(au.google)googleButton(au.google);
+  if(au.password)$('#lgPwOpen').classList.remove('hide');
  }catch(e){$('#lgWarn').innerHTML='<div class="warn">Geen verbinding met de server.</div>'}}
 function logout(silent){TOKEN=null;try{localStorage.removeItem('va_ops_t')}catch(e){}clearInterval(pollT);if(!silent)toast('Uitgelogd');showLogin()}
 

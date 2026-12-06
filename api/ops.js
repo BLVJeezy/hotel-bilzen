@@ -200,7 +200,7 @@ async function failed(pairs) { try { await mutate('auth', d => { d.fails = d.fai
 const can = (u, perm) => u && (ROLES[u.role] || []).includes(perm);
 /** Zelfregistratie personeel: alleen als de eigenaar ze expliciet openzet, of zolang er nog niemand is. */
 /** Vaste eigenaars: hebben altijd toegang als eigenaar (inloggen blijft via Google of e-mailcode). */
-const OWNER_EMAILS = String(process.env.OPS_OWNER_EMAILS || 'jasonbalongo@gmail.com,info@villa-amano.be,info@villa-amano.com').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+const OWNER_EMAILS = String(process.env.OPS_OWNER_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
 const signupOpen = C => C.staffSignup === true || !(C.staff || []).length;
 const staffTtl = u => (OWNER_EMAILS.includes(String(u.email || '').toLowerCase()) ? 180 : 30) * 864e5;
 const SOLYN_ADMINS = String(process.env.OPS_SOLYN_ADMINS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
@@ -645,7 +645,7 @@ module.exports = async (req, res) => {
     if (a === 'staff-auth') {
       const { data: C } = await load('config');
       mail.use(mcfg(C));
-      return send(res, 200, { google: process.env.GOOGLE_CLIENT_ID || C.googleClientId || null, signup: signupOpen(C), mail: mail.status().on });
+      return send(res, 200, { google: process.env.GOOGLE_CLIENT_ID || C.googleClientId || null, signup: signupOpen(C), password: !!process.env.OPS_OWNER_PWHASH, mail: mail.status().on });
     }
     if (a === 'staff-google' && req.method === 'POST') {
       const b = await body(req);
@@ -677,6 +677,21 @@ module.exports = async (req, res) => {
       const mailed = !!(r && r.id);
       if (!mailed) return send(res, 502, { error: 'De e-mail kon niet verstuurd worden. Probeer het met Google of vraag Solyn om hulp.' });
       return send(res, 200, { ok: true });
+    }
+    // wachtwoord-login voor vaste eigenaars; alleen een scrypt-hash staat in de omgevingsvariabele OPS_OWNER_PWHASH (salt:hash), nooit het wachtwoord zelf
+    if (a === 'staff-pw' && req.method === 'POST') {
+      const b = await body(req);
+      const email = clean(b.email, 120).toLowerCase(), pw = String(b.password || '');
+      const lk = await locked('pw:' + ipOf(req), 'pw:' + email, 'pw:*'); if (lk) return send(res, 429, { error: `Te veel pogingen. Probeer opnieuw over ${lk} minuten.` });
+      await new Promise(r => setTimeout(r, 400));
+      const [salt, want] = String(process.env.OPS_OWNER_PWHASH || '').split(':');
+      let ok = false;
+      if (salt && want && OWNER_EMAILS.includes(email) && pw) { const got = Buffer.from(hashPw(pw, salt), 'hex'), w = Buffer.from(want, 'hex'); ok = got.length === w.length && crypto.timingSafeEqual(got, w); }
+      if (!ok) { await failed([['pw:' + ipOf(req), 5], ['pw:' + email, 5], ['pw:*', 50]]); return send(res, 401, { error: 'E-mailadres of wachtwoord klopt niet' }); }
+      const user = await staffByEmail(email, clean(b.name, 40), 'wachtwoord');
+      if (!user) return send(res, 403, { error: 'Dit account heeft geen toegang.' });
+      await addLog(user, 'Ingelogd (wachtwoord)');
+      return send(res, 200, { token: sign({ ...user, exp: Date.now() + staffTtl(user) }), user, perms: ROLES[user.role] });
     }
     if (a === 'staff-verify' && req.method === 'POST') {
       const b = await body(req);
