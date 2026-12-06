@@ -9,7 +9,7 @@ const BIZ_DEFAULTS = {
   company: 'Villa Amano', legal: '', vat: '', address: 'Wijsstraat 1, 3740 Bilzen-Hoeselt', iban: '', email: 'info@villa-amano.com',
   vatLogies: 6, vatFood: 12, vatOther: 21, touristTax: 0, deposit: 30, mollie: false,
 };
-const biz = C => ({ ...BIZ_DEFAULTS, ...(C.biz || {}), mollie: !!(process.env.MOLLIE_API_KEY || (C.biz || {}).mollieKey) });
+const biz = C => ({ ...BIZ_DEFAULTS, ...(C.biz || {}), mollie: !!(process.env.MOLLIE_API_KEY || (C.biz || {}).mollieKey || (C.biz || {}).mollieTest || (C.biz || {}).mollieLive) });
 
 // factuurregels (bedragen incl. btw)
 function lines(C, r) {

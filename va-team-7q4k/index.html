@@ -771,10 +771,20 @@ async function bizSheet(){let B;try{B=await api('biz-get')}catch(e){toast(e.mess
  ${f('legal','Juridische naam','Villa Amano BV')}${f('vat','Btw-nummer','BE0…')}${f('address','Adres')}${f('iban','IBAN','BE..')}${f('email','E-mail op factuur')}
  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">${f('vatLogies','Btw logies %','','number')}${f('vatFood','Btw ontbijt %','','number')}${f('vatOther','Btw activiteiten %','','number')}</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${f('touristTax','Verblijfsbelasting € p.p./nacht','','number')}${f('deposit','Voorschot %','','number')}</div>
- <div class="sec" style="margin-top:6px"><h3>Online betalen (Mollie)</h3></div><p class="k" style="margin:0 0 10px">${B.mollieMode?`<span style="color:var(--green)">● Gekoppeld (${B.mollieMode==='live'?'live':'testmodus'})</span>`:'Nog niet gekoppeld. Gasten betalen dan ter plaatse.'} Bancontact, kaart, Apple Pay en meer, via je Mollie-account.</p>
- <label class="field" ${S.tech?'':'style="display:none"'}><span>Mollie API-sleutel (test_… of live_…)</span><input id="mk" placeholder="${B.mollieMode?'ingesteld · leeg laten om te behouden':'test_…'}" autocapitalize="off" spellcheck="false"></label>
+ <div class="sec" style="margin-top:6px"><h3>Online betalen (Mollie)</h3></div>
+ <p class="k" style="margin:0 0 10px">${B.mollieMode==='live'?'<span style="color:var(--green)">● Live: gasten betalen echt geld</span>':B.mollieMode==='test'?'<span style="color:#e6b866">● Testmodus: er wordt geen echt geld afgeschreven</span>':'Nog niet gekoppeld. Gasten betalen dan ter plaatse.'} Bancontact, kaart, Apple Pay en meer, via jullie Mollie-account.</p>
+ ${B.mollieEnv?'<p class="k">De sleutel staat vast in Vercel (MOLLIE_API_KEY) en gaat voor op de instellingen hieronder.</p>':''}
+ <div ${S.tech?'':'style="display:none"'}>
+  <label class="field"><span>Test-sleutel (test_…) ${B.mollieHasTest?'· ingesteld':''}</span><input id="mkt" placeholder="${B.mollieHasTest?'ingesteld · leeg laten om te behouden':'test_…'}" autocapitalize="off" spellcheck="false"></label>
+  <label class="field"><span>Live-sleutel (live_…) ${B.mollieHasLive?'· ingesteld':''}</span><input id="mkl" placeholder="${B.mollieHasLive?'ingesteld · leeg laten om te behouden':'live_… (vul in zodra het Mollie-account geactiveerd is)'}" autocapitalize="off" spellcheck="false"></label>
+ </div>
+ <div class="card" style="padding:12px 14px;margin-bottom:12px"><label class="row" style="padding:0;gap:12px"><div class="tx"><b>Echte betalingen (live)</b><small>${B.mollieHasLive?'Uit = testbetalingen, aan = echt geld.':'Kan pas aan als er een live-sleutel is.'}</small></div><input type="checkbox" id="mlive" ${B.mollieWanted==='live'?'checked':''} ${B.mollieHasLive?'':'disabled'} style="width:22px;height:22px"></label></div>
+ <button class="b2 full" id="mchk" style="margin-bottom:10px">Test de verbinding met Mollie</button><p class="k" id="mchkr" style="margin:-4px 0 10px"></p>
  <button class="cta full" id="bs">Opslaan</button>`);
- $('#bs').onclick=async()=>{const b={};document.querySelectorAll('#sheet [data-k]').forEach(i=>b[i.dataset.k]=i.value.trim());const k=$('#mk').value.trim();if(k)b.mollieKey=k;try{await api('biz-set',b);closeSheet();toast('Opgeslagen ✓')}catch(e){toast(e.message,1)}}}
+ $('#mchk').onclick=async()=>{$('#mchkr').textContent='Bezig…';try{const r=await api('mollie-check');$('#mchkr').innerHTML=`Test: ${esc(r.test)}<br>Live: ${esc(r.live)}<br>Actief: <b>${r.active||'geen'}</b>`}catch(e){$('#mchkr').textContent=e.message}};
+ $('#bs').onclick=async()=>{const b={};document.querySelectorAll('#sheet [data-k]').forEach(i=>b[i.dataset.k]=i.value.trim());
+  const live=$('#mlive').checked;if(live&&B.mollieWanted!=='live'&&!confirm('Echte betalingen aanzetten? Vanaf nu betalen gasten met echt geld.'))return;b.mollieMode=live?'live':'test';
+  try{for(const id of ['mkt','mkl']){const k=$('#'+id).value.trim();if(k)await api('biz-set',{mollieKey:k})}await api('biz-set',b);closeSheet();toast('Opgeslagen ✓')}catch(e){toast(e.message,1)}}}
 
 
 

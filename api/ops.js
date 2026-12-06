@@ -135,9 +135,13 @@ const encKey = () => crypto.createHash('sha256').update('enc:' + secret()).diges
 const enc = v => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', encKey(), iv); const d = Buffer.concat([c.update(String(v), 'utf8'), c.final()]); return 'enc:' + Buffer.concat([iv, c.getAuthTag(), d]).toString('base64url'); };
 const dec = v => { if (!v || !String(v).startsWith('enc:')) return v || ''; try { const b = Buffer.from(String(v).slice(4), 'base64url'), d = crypto.createDecipheriv('aes-256-gcm', encKey(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); } catch (e) { return ''; } };
 const mcfg = C => ({ ...(C.mail || {}), key: dec((C.mail || {}).key) });
-const mollieKey = C => process.env.MOLLIE_API_KEY || dec((C.biz || {}).mollieKey) || '';
+/** Mollie: aparte test- en live-sleutel; de eigenaar schakelt met één knop. Oude enkele sleutel blijft werken. */
+const mollieKeys = C => { const B = C.biz || {}, old = dec(B.mollieKey) || ''; return { test: dec(B.mollieTest) || (old.startsWith('test_') ? old : ''), live: dec(B.mollieLive) || (old.startsWith('live_') ? old : '') }; };
+const mollieMode = C => { if (process.env.MOLLIE_API_KEY) return process.env.MOLLIE_API_KEY.startsWith('live_') ? 'live' : 'test'; const K = mollieKeys(C), m = (C.biz || {}).mollieMode; return m === 'live' && K.live ? 'live' : K.test ? 'test' : K.live ? 'live' : null; };
+const mollieKey = (C, mode) => process.env.MOLLIE_API_KEY || (mollieKeys(C)[mode || mollieMode(C)] || '');
 async function mollie(C, path, opts = {}) {
-  const r = await fetch('https://api.mollie.com/v2/' + path, { ...opts, headers: { authorization: 'Bearer ' + mollieKey(C), 'content-type': 'application/json' } });
+  const { mode, ...o } = opts;
+  const r = await fetch('https://api.mollie.com/v2/' + path, { ...o, headers: { authorization: 'Bearer ' + mollieKey(C, mode), 'content-type': 'application/json' } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j && (j.detail || j.title)) || 'Betaling mislukt');
   return j;
@@ -404,17 +408,18 @@ module.exports = async (req, res) => {
       const r = G.reservations.find(x => x.id === rid); if (!r) return send(res, 404, { error: 'Factuur niet gevonden' });
       const no = r.invoiceNo || null;
       const g = G.guests.find(x => x.id === r.guestId) || {};
-      const B = BZ.biz(C); delete B.mollieKey;
+      const B = BZ.biz(C); delete B.mollieKey; delete B.mollieTest; delete B.mollieLive;
       return send(res, 200, { biz: B, doc: no ? 'factuur' : 'leverbon', invoiceNo: no || 'LB-' + r.id, invoiceDate: r.invoiceDate || today(), guest: { name: g.name || r.guestName, email: g.email || '', phone: g.phone || '', company: (r.bill || {}).company || g.company || '', vat: (r.bill || {}).vat || g.vatNo || '', address: (r.bill || {}).address || '' }, reservation: { id: r.id, kind: r.kind, status: r.status, roomName: r.roomName, from: r.from, to: r.to, date: r.date, guests: r.guests }, payments: (r.payments || []).filter(p => p.status === 'paid').map(p => ({ amount: p.amount, method: p.method, t: p.t })), ...BZ.totals(C, r) });
     }
     if (a === 'mollie-hook' && req.method === 'POST') {
       let b = req.body; if (typeof b === 'string') b = Object.fromEntries(new URLSearchParams(b)); if (!b || typeof b !== 'object') b = Object.fromEntries(new URLSearchParams(await new Promise(r => { let d = ''; req.on('data', c => (d += c)); req.on('end', () => r(d)); })));
       const pid = String(b.id || ''); if (!/^tr_\w+$/.test(pid)) return send(res, 200, { ok: true });
       const { data: C } = await load('config');
-      const p = await mollie(C, 'payments/' + pid);
+      let p = null; for (const md of [mollieMode(C), 'test', 'live']) { if (!md || !mollieKey(C, md)) continue; try { p = await mollie(C, 'payments/' + pid, { mode: md }); p._mode = md; break; } catch (e) {} }
+      if (!p) return send(res, 200, { ok: true });
       const rid = p.metadata && p.metadata.rid; let nm = '';
-      await mutate('guests', d => { const r = d.reservations.find(x => x.id === rid); if (!r) return; nm = r.guestName; r.payments = r.payments || []; let q = r.payments.find(x => x.mollieId === pid); if (!q) { q = { id: pid, mollieId: pid, amount: +p.amount.value, method: 'online', t: Date.now() }; r.payments.push(q); } q.status = p.status === 'paid' ? 'paid' : p.status; if (p.status === 'paid') { q.t = Date.now(); q.method = 'online · ' + (p.method || 'Mollie'); } });
-      if (p.status === 'paid') await addLog(null, `Online betaling ontvangen · ${rid} · € ${p.amount.value} · ${nm}`);
+      await mutate('guests', d => { const r = d.reservations.find(x => x.id === rid); if (!r) return; nm = r.guestName; r.payments = r.payments || []; let q = r.payments.find(x => x.mollieId === pid); if (!q) { q = { id: pid, mollieId: pid, amount: +p.amount.value, method: 'online', t: Date.now() }; r.payments.push(q); } q.status = p.status === 'paid' ? 'paid' : p.status; if (p._mode === 'test') q.test = true; if (p.status === 'paid') { q.t = Date.now(); q.method = 'online · ' + (p.method || 'Mollie') + (p._mode === 'test' ? ' (TEST)' : ''); } });
+      if (p.status === 'paid') await addLog(null, `${p._mode === 'test' ? 'TESTbetaling' : 'Online betaling'} ontvangen · ${rid} · € ${p.amount.value} · ${nm}`);
       return send(res, 200, { ok: true });
     }
     if (a === 'tv-pair-start' && req.method === 'POST') {
@@ -821,7 +826,7 @@ module.exports = async (req, res) => {
           me: { name: g.name, email: g.email, phone: g.phone, memberships: g.memberships || {}, memberNo: 'VA-' + g.id.slice(0, 6).toUpperCase(), qr: qrCode('M', g.id) },
           reservations: G.reservations.filter(r => r.guestId === gid).map(r => ({ ...r, pay: (({ total, paid, due, deposit }) => ({ total, paid, due, deposit }))(BZ.totals(C0, r)), inv: '/factuur?id=' + r.id + '&k=' + invKey(r.id), qr: qrCode('R', r.id), valid: validity(r), lastScan: (r.scans || [])[0] || null, extraTotal: (r.charges || []).reduce((n, c) => n + c.amount, 0) })).sort((x, y) => ((x.from || x.date) < (y.from || y.date) ? -1 : 1)),
           requests: G.requests.filter(r => r.guestId === gid).slice(0, 30),
-          orders: O.orders.filter(o => o.guestId === gid).slice(0, 30), plans: PLANS, today: today(), payOnline: !!mollieKey(C0), depositPct: BZ.biz(C0).deposit,
+          orders: O.orders.filter(o => o.guestId === gid).slice(0, 30), plans: PLANS, today: today(), payOnline: !!mollieKey(C0), payTest: mollieMode(C0) === 'test', depositPct: BZ.biz(C0).deposit,
         });
       }
       if (req.method !== 'POST') return send(res, 405, { error: 'POST verwacht' });
@@ -874,7 +879,7 @@ module.exports = async (req, res) => {
         const amount = BZ.r2(b.what === 'deposit' ? Math.min(T.deposit, T.due) : T.due);
         if (amount < 1) return send(res, 400, { error: 'Er staat niets meer open' });
         const p = await mollie(C, 'payments', { method: 'POST', body: JSON.stringify({ amount: { currency: 'EUR', value: amount.toFixed(2) }, description: `Villa Amano · ${r.id}${b.what === 'deposit' ? ' · voorschot' : ''}`, redirectUrl: SITE() + '/portaal/?betaald=' + r.id, webhookUrl: SITE() + '/api/ops?a=mollie-hook', locale: 'nl_BE', metadata: { rid: r.id } }) });
-        await mutate('guests', d => { const x = d.reservations.find(y => y.id === r.id); if (x) { x.payments = x.payments || []; x.payments.push({ id: p.id, mollieId: p.id, amount, status: 'open', method: 'online', t: Date.now(), what: b.what === 'deposit' ? 'voorschot' : 'saldo' }); } });
+        await mutate('guests', d => { const x = d.reservations.find(y => y.id === r.id); if (x) { x.payments = x.payments || []; x.payments.push({ id: p.id, mollieId: p.id, amount, status: 'open', test: mollieMode(C) === 'test', method: 'online', t: Date.now(), what: b.what === 'deposit' ? 'voorschot' : 'saldo' }); } });
         return send(res, 200, { ok: true, url: p._links.checkout.href });
       }
       if (a === 'g-checkin') {
@@ -1043,7 +1048,7 @@ module.exports = async (req, res) => {
     if (a === 'biz-get') {
       if (u.role !== 'owner') return send(res, 403, { error: 'Geen toegang' });
       const { data: C } = await load('config'); const B = BZ.biz(C); const k = mollieKey(C);
-      return send(res, 200, { ...B, mollieKey: undefined, mollieMode: k ? (k.startsWith('live_') ? 'live' : 'test') : null, mollieEnv: !!process.env.MOLLIE_API_KEY });
+      const KK = mollieKeys(C); return send(res, 200, { ...B, mollieKey: undefined, mollieTest: undefined, mollieLive: undefined, mollieMode: k ? mollieMode(C) : null, mollieHasTest: !!KK.test, mollieHasLive: !!KK.live, mollieWanted: (C.biz || {}).mollieMode || 'test', mollieEnv: !!process.env.MOLLIE_API_KEY });
     }
     if (a === 'mail-status') {
       if (u.role !== 'owner') return send(res, 403, { error: 'Geen toegang' });
@@ -1167,14 +1172,21 @@ module.exports = async (req, res) => {
       await addLog(u, `Betaling € ${amount} (${method}) · ${b.id} · ${nm}`);
       return send(res, 200, { ok: true });
     }
+    if (a === 'mollie-check') {
+      if (u.role !== 'owner') return send(res, 403, { error: 'Geen toegang' });
+      const { data: C } = await load('config'); const out = {};
+      for (const md of ['test', 'live']) { if (!mollieKey(C, md)) { out[md] = 'geen sleutel'; continue; } try { const m = await mollie(C, 'methods', { mode: md }); out[md] = 'ok · ' + ((m._embedded && m._embedded.methods) || []).map(x => x.description).slice(0, 6).join(', '); } catch (e) { out[md] = 'fout · ' + String(e.message || e).slice(0, 120); } }
+      return send(res, 200, { ...out, active: mollieMode(C) });
+    }
     if (a === 'biz-set') {
       if (u.role !== 'owner') return send(res, 403, { error: 'Geen toegang' });
       await mutate('config', C => {
         C.biz = C.biz || {};
         ['company', 'legal', 'vat', 'address', 'iban', 'email'].forEach(k => { if (typeof b[k] === 'string') C.biz[k] = clean(b[k], 160); });
         ['vatLogies', 'vatFood', 'vatOther', 'touristTax', 'deposit'].forEach(k => { if (b[k] !== undefined && b[k] !== '' && !isNaN(+b[k]) && +b[k] >= 0 && +b[k] <= 100) C.biz[k] = BZ.r2(+b[k]); });
-        if (typeof b.mollieKey === 'string' && /^(test|live)_\w{20,}$/.test(b.mollieKey.trim())) { if (!tech) return; C.biz.mollieKey = enc(b.mollieKey.trim()); }
-        if (b.mollieKey === null && tech) delete C.biz.mollieKey;
+        if (typeof b.mollieKey === 'string' && /^(test|live)_\w{20,}$/.test(b.mollieKey.trim()) && tech) { const k = b.mollieKey.trim(); if (k.startsWith('test_')) C.biz.mollieTest = enc(k); else C.biz.mollieLive = enc(k); if (C.biz.mollieKey) { const o = dec(C.biz.mollieKey) || ''; if (o.startsWith('test_') && !C.biz.mollieTest) C.biz.mollieTest = C.biz.mollieKey; if (o.startsWith('live_') && !C.biz.mollieLive) C.biz.mollieLive = C.biz.mollieKey; delete C.biz.mollieKey; } }
+        if (b.mollieKey === null && tech) { delete C.biz.mollieKey; delete C.biz.mollieTest; delete C.biz.mollieLive; }
+        if (b.mollieMode === 'test' || b.mollieMode === 'live') C.biz.mollieMode = b.mollieMode;
       });
       await addLog(u, 'Facturatie- en betaalinstellingen aangepast');
       return send(res, 200, { ok: true });
