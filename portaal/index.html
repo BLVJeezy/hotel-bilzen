@@ -327,6 +327,10 @@ async function start(){try{D=await api('g-me')}catch(e){return}
 function go(t){if(!TABS.some(x=>x[0]===t)&&!SUB[t])t='home';TAB=t;history.replaceState(null,'',location.pathname+location.search+'#'+t);const par=SUB[t]?SUB[t][1]:t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===par));$('#title').textContent=SUB[t]?SUB[t][0]:TABS.find(x=>x[0]===t)[1];scrollTo(0,0);render();
  if(SUB[t]){const b=document.createElement('button');b.className='b2 back';b.textContent='← Terug';b.onclick=()=>go(SUB[t][1]);$('#app').prepend(b)}}
 function render(){({home:vHome,boeken:vBoeken,kalender:vCal,boekingen:vBook,leden:vMem,ontdek:vDisc,account:vAcc})[TAB]()}
+async function payCheck(id,n=0){try{const x=await api('g-paycheck',{id});
+ if(x.status==='bevestigd'){D=await api('g-me');render();toast('Betaling gelukt ✓ Je reservatie is bevestigd. Je krijgt ook een mail.');const r=D.reservations.find(y=>y.id===id);if(r&&r.kind!=='room')setTimeout(()=>qrSheet(id),600);return}
+ if(x.status==='geannuleerd'){D=await api('g-me');render();toast('Betaling niet gelukt. Je reservatie is niet bevestigd, probeer opnieuw.',1);return}
+ if(n<8){if(!n)toast('Even geduld, we controleren je betaling…');setTimeout(()=>payCheck(id,n+1),2500)}else{reload();toast('Je betaling is nog niet binnen. Zodra ze er is, krijg je een bevestigingsmail.')}}catch(e){}}
 async function reload(){try{D=await api('g-me');render()}catch(e){}}
 const KN=r=>r.kind==='room'?r.roomName:r.kind==='event'?r.title:r.kind==='wellness'?'Wellness-moment':r.kind==='lessen'?'Lessenreeks':'Vrij atelier';
 const stLabel=s=>s==='geannuleerd'?'<span class="pill r">Geannuleerd</span>':'<span class="pill g">Bevestigd</span>';
@@ -336,7 +340,7 @@ const ordLabel=s=>({nieuw:'<span class="pill y">Ontvangen</span>',bereiding:'<sp
 function phaseOf(r){const t=D.today;if(!r)return null;if(r.checkedOut)return 'bye';if(canOut(r))return 'uit';if(r.from<=t&&r.to>=t)return 'nu';if(canIn(r))return 'in';if(r.checkin)return 'klaar';return 'ver'}
 function vHome(){const t=D.today,rs=D.reservations.filter(r=>r.status!=='geannuleerd');
  const qp=new URLSearchParams(location.search),bt=qp.get('betaald'),ci=qp.get('checkin'),co=qp.get('checkout');
- if(bt){history.replaceState(null,'','/portaal/');setTimeout(()=>toast('Bedankt! Je betaling wordt verwerkt.'),400)}
+ if(bt){history.replaceState(null,'','/portaal/');payCheck(bt)}
  if(ci||co){history.replaceState(null,'','/portaal/');setTimeout(()=>{const r=D.reservations.find(x=>x.id===(ci||co));if(!r)return;if(ci&&canIn(r))checkinSheet(ci);else if(co&&canOut(r))checkoutSheet(co);else if(ci&&r.checkin)toast('Je bent al online ingecheckt ✓');else toast(ci?'Online inchecken kan vanaf 7 dagen voor aankomst':'Uitchecken kan vanaf de dag voor vertrek')},500)}
  const nw=qp.get('nieuw'),nr=nw&&D.reservations.find(r=>r.id===nw);
  const cand=rs.filter(r=>r.kind==='room'&&(r.to>t||(r.to===t&&!r.checkedOut)||(r.checkedOut&&days(r.to,t)<=1))).sort((a,b)=>a.from<b.from?-1:1);const stay=cand.find(r=>!r.checkedOut)||cand[0];
@@ -396,7 +400,7 @@ function vBook(){const t=D.today,all=D.reservations.slice().sort((a,b)=>(b.from|
  const card=r=>{const room=r.kind==='room',c=room?R[r.room]:r.kind==='event'?['','#e6b866','terras']:r.kind==='wellness'?['','#b06ad0','wellness']:['','#c98d5a','pottery'],d0=r.from||r.date,off=r.status==='geannuleerd',up=!off&&!r.checkedOut&&(r.to||r.date)>=t,can=!off&&days(t,d0)>=2;
   const due=r.pay?r.pay.due:0;
   const P=off?null:canIn(r)?['Check online in',`checkinSheet('${r.id}')`]:canOut(r)?['Check uit',`checkoutSheet('${r.id}')`]:up&&due>0&&D.payOnline?['Betaal '+fmt(due),'',r.id]:up?['Toon mijn code',`qrSheet('${r.id}')`]:null;
-  const st=off?'Geannuleerd':r.checkedOut?'Uitgecheckt':!up?'Voorbij':r.checkin?'Ingecheckt':'Bevestigd';
+  const st=r.status==='wacht op betaling'?'Wacht op betaling':off?'Geannuleerd':r.checkedOut?'Uitgecheckt':!up?'Voorbij':r.checkin?'Ingecheckt':'Bevestigd';
   return `<div class="bk2 ${off?'off':''}" style="--t:${c[1]}"><div class="th" style="background-image:url('/img/${c[2]}.jpg')"></div><div class="tx"><span class="pill2">${st}</span><b>${esc(KN(r))}</b><small>${room?nice(r.from)+' → '+nice(r.to):nice(r.date)+(r.time?' · '+esc(r.time.split(' ')[0]):'')} · ${r.guests} pers.</small><small>${fmt(r.pay?r.pay.total:r.total)}${due>0&&!off?` · <span style="color:var(--gold2)">nog ${fmt(due)}</span>`:(!off&&r.pay&&r.pay.total?' · <span style="color:#9fd8a8">betaald</span>':'')}</small></div>
   ${P?`<button class="cta mid" ${P[2]?`data-pay="${P[2]}" data-w="due"`:`onclick="${P[1]}"`}>${P[0]}</button>`:''}
   <div class="lnks">${!off&&up&&P&&P[0]!=='Toon mijn code'?`<button onclick="qrSheet('${r.id}')">Code</button>`:''}${!off&&r.inv?`<a href="${r.inv}" target="_blank" rel="noopener">${r.invoiceNo?'Factuur':'Leverbon'}</a>`:''}${can&&room?`<button onclick="modSheet('${r.id}')">Wijzigen</button>`:''}${can?`<button data-c="${r.id}">Annuleren</button>`:''}</div></div>`};
@@ -449,7 +453,7 @@ function bookSheet(kind,date){const t=D.today;let d=date&&date>=t?date:t,g=2,tm=
   for(let k=1;k<=n;k++){const ds=iso(new Date(y,m,k));h+=`<button type="button" data-d="${ds}" class="${ds===d?'on':''} ${ds===t?'td':''}" ${ds<t||ds>max?'disabled':''}>${k}</button>`}
   return h+'</div>'};
  const draw=()=>{$('#bk-d').innerHTML=cal();const nowHM=new Date().toTimeString().slice(0,5),past=x=>d===t&&x<=nowHM;if(past(tm)){const f=SLOTS[kind].find(x=>!past(x));if(f)tm=f}$('#bk-t').innerHTML=SLOTS[kind].map(x=>`<button class="${x===tm?'on':''}" data-t="${x}" ${past(x)?'disabled':''}>${x}</button>`).join('');$('#bk-g').textContent=g;$('#bk-p').textContent=price();$('#bk-sel').textContent=nice(d)+' · '+tm;
-  const pay=D.payOnline&&amt()>0;$('#bk-ok').textContent=pay?'Bevestig en betaal '+fmt(amt()):'Bevestig';$('#bk-n').textContent=pay?'Je gaat meteen naar de beveiligde betaalpagina. Daarna krijg je je QR-code.'+(D.payTest?' Testmodus: er wordt geen echt geld afgeschreven.':''):'Je ontvangt meteen je QR-code.'+(mem?'':' Betalen gebeurt ter plaatse of via je kamerrekening.')};
+  const pay=D.payOnline&&amt()>0;$('#bk-ok').textContent=pay?'Bevestig en betaal '+fmt(amt()):'Bevestig';$('#bk-n').textContent=pay?'Je gaat meteen naar de beveiligde betaalpagina. Je reservatie is bevestigd zodra de betaling binnen is; dan krijg je je QR-code en een bevestigingsmail.'+(D.payTest?' Testmodus: er wordt geen echt geld afgeschreven.':''):'Je ontvangt meteen je QR-code.'+(mem?'':' Betalen gebeurt ter plaatse of via je kamerrekening.')};
  openSheet(`<span class="caps">${pot?'Pottery House':'Wellness'}</span><h3 style="margin-top:6px">${pot?'Boek je pottery-sessie':'Plan je wellness-moment'}</h3><div class="sub">${pot?'Vrij atelier: klei, draaischijf en begeleiding. ± 2 uur.':'Privé sauna, stoombad en rustruimte. 2 uur.'}</div>
  <span class="k">Dag</span><div class="cal" id="bk-d"></div><span class="k" style="display:block;margin-top:14px">Startuur</span><div class="bk-t" id="bk-t"></div>
  <div class="row" style="margin-top:14px"><div class="tx"><b>Personen</b></div><div class="rt" style="display:flex;gap:10px;align-items:center;font-size:16px;color:var(--text)"><button class="b2" style="width:38px;height:38px;padding:0" id="bk-m">−</button><b id="bk-g">2</b><button class="b2" style="width:38px;height:38px;padding:0" id="bk-pl">+</button></div></div>
@@ -459,8 +463,8 @@ function bookSheet(kind,date){const t=D.today;let d=date&&date>=t?date:t,g=2,tm=
  $('#bk-d').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.m){cm.setMonth(cm.getMonth()+ +b.dataset.m);draw();return}d=b.dataset.d;draw()};
  $('#bk-t').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){tm=b.dataset.t;draw()}};
  $('#bk-ok').onclick=async()=>{const b=$('#bk-ok');b.disabled=true;const pay=D.payOnline&&amt()>0;b.textContent=pay?'Even geduld…':'Bevestig';
-  try{const r=await api('g-reserve',{kind,date:d,time:tm,guests:g});
-   if(pay){try{const p=await api('g-pay',{id:r.reservation.id,what:'due'});location.href=p.url;return}catch(x){toast('Geboekt, maar betalen lukte niet: '+x.message,1)}}
+  try{const r=await api('g-reserve',{kind,date:d,time:tm,guests:g,payFirst:pay});
+   if(r.url){location.href=r.url;return}
    D=await api('g-me');CSEL=d;CM=new Date(pd(d));CM.setDate(1);if(!pay)toast('Geboekt ✓');qrSheet(r.reservation.id);if(TAB==='kalender'||TAB==='home')render()}catch(e){toast(e.message,1);b.disabled=false;draw()}}}
 
 /* ONTDEK */

@@ -146,6 +146,39 @@ async function mollie(C, path, opts = {}) {
   if (!r.ok) throw new Error((j && (j.detail || j.title)) || 'Betaling mislukt');
   return j;
 }
+/** Betaling starten voor een reservatie (zelfde logica voor portaal en 'eerst betalen'). */
+async function startPay(C, r, what) {
+  const T = BZ.totals(C, r), amount = BZ.r2(what === 'deposit' ? Math.min(T.deposit, T.due) : T.due);
+  if (amount < 1) throw Object.assign(new Error('Er staat niets meer open'), { code: 400 });
+  const md = mollieMode(C);
+  const p = await mollie(C, 'payments', { method: 'POST', body: JSON.stringify({ amount: { currency: 'EUR', value: amount.toFixed(2) }, description: `Villa Amano · ${r.id}${what === 'deposit' ? ' · voorschot' : ''}`, redirectUrl: SITE() + '/portaal/?betaald=' + r.id, webhookUrl: SITE() + '/api/ops?a=mollie-hook', locale: 'nl_BE', metadata: { rid: r.id } }) });
+  await mutate('guests', d => { const x = d.reservations.find(y => y.id === r.id); if (x) { x.payments = x.payments || []; x.payments.push({ id: p.id, mollieId: p.id, amount, status: 'open', test: md === 'test', method: 'online', t: Date.now() }); } });
+  return p._links.checkout.href;
+}
+/** Mollie-status verwerken. Een reservatie die 'wacht op betaling' wordt pas bevestigd (en gemaild) als Mollie 'paid' meldt. */
+async function settlePay(C, pid, known) {
+  let p = known || null;
+  if (!p) for (const md of [mollieMode(C), 'test', 'live']) { if (!md || !mollieKey(C, md)) continue; try { p = await mollie(C, 'payments/' + pid, { mode: md }); p._mode = md; break; } catch (e) {} }
+  if (!p) return null;
+  const rid = p.metadata && p.metadata.rid, bad = ['failed', 'canceled', 'expired'].includes(p.status);
+  let r0 = null, nm = '', became = null;
+  await mutate('guests', d => { const r = d.reservations.find(x => x.id === rid); if (!r) return; nm = r.guestName; r.payments = r.payments || []; let q = r.payments.find(x => x.mollieId === pid); if (!q) { q = { id: pid, mollieId: pid, amount: +p.amount.value, method: 'online', t: Date.now() }; r.payments.push(q); } if (q.status === 'paid' && p.status !== 'paid') return; q.status = p.status === 'paid' ? 'paid' : p.status; if (p._mode === 'test') q.test = true; if (p.status === 'paid') { q.t = Date.now(); q.method = 'online · ' + (p.method || 'Mollie'); }
+    if (r.status === 'wacht op betaling') { if (p.status === 'paid') { r.status = 'bevestigd'; r.confirmed = Date.now(); delete r.holdUntil; became = 'ok'; } else if (bad && !r.payments.some(x => x.status === 'paid' || (x.status === 'open' && x.mollieId !== pid))) { r.status = 'geannuleerd'; r.cancelled = Date.now(); r.cancelReason = 'Betaling niet voltooid'; delete r.holdUntil; became = 'off'; } }
+    r0 = JSON.parse(JSON.stringify(r)); });
+  if (!r0) return null;
+  if (p.status === 'paid') await addLog(null, `${p._mode === 'test' ? 'TESTbetaling' : 'Online betaling'} ontvangen · ${rid} · € ${p.amount.value} · ${nm}`);
+  if (became === 'ok') {
+    const { data: G } = await load('guests'); const g = G.guests.find(x => x.id === r0.guestId);
+    await addLog({ name: nm }, `Reservatie ${rid} bevestigd na betaling`);
+    if (g) await sendMail('reservation', g, r0);
+    if (r0.kind === 'room' && r0.from <= today()) { try { await tvSync(); } catch (e) {} }
+  }
+  if (became === 'off') {
+    if (r0.kind === 'room') await mutate('calendar', d => { d.entries = d.entries.filter(x => x.ref !== r0.id); });
+    await addLog({ name: nm }, `Reservatie ${rid} vervallen · betaling ${p.status === 'canceled' ? 'geannuleerd' : p.status === 'expired' ? 'verlopen' : 'mislukt'}`);
+  }
+  return { status: r0.status, pay: p.status };
+}
 async function ensureInvoiceNo(rid) {
   const { data: C } = await load('config'); const old = C.invoiceSeq || {}; let no = null;
   await mutate('guests', d => { const r = d.reservations.find(x => x.id === rid); if (!r) return; if (r.invoiceNo) { no = r.invoiceNo; return; }
@@ -162,6 +195,7 @@ const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x
 function validity(r) {
   const t = today();
   if (r.status === 'geannuleerd') return { ok: false, why: 'Geannuleerd' };
+  if (r.status === 'wacht op betaling') return { ok: false, why: 'Nog niet betaald' };
   const from = r.from || r.date, to = r.kind === 'room' ? r.to : r.kind === 'lessen' ? addDays(r.date, 56) : r.date;
   if (t < from) return { ok: false, why: 'Nog niet geldig · vanaf ' + from, early: true };
   if (t > to) return { ok: false, why: 'Verlopen · was geldig t/m ' + to };
@@ -415,11 +449,7 @@ module.exports = async (req, res) => {
       let b = req.body; if (typeof b === 'string') b = Object.fromEntries(new URLSearchParams(b)); if (!b || typeof b !== 'object') b = Object.fromEntries(new URLSearchParams(await new Promise(r => { let d = ''; req.on('data', c => (d += c)); req.on('end', () => r(d)); })));
       const pid = String(b.id || ''); if (!/^tr_\w+$/.test(pid)) return send(res, 200, { ok: true });
       const { data: C } = await load('config');
-      let p = null; for (const md of [mollieMode(C), 'test', 'live']) { if (!md || !mollieKey(C, md)) continue; try { p = await mollie(C, 'payments/' + pid, { mode: md }); p._mode = md; break; } catch (e) {} }
-      if (!p) return send(res, 200, { ok: true });
-      const rid = p.metadata && p.metadata.rid; let nm = '';
-      await mutate('guests', d => { const r = d.reservations.find(x => x.id === rid); if (!r) return; nm = r.guestName; r.payments = r.payments || []; let q = r.payments.find(x => x.mollieId === pid); if (!q) { q = { id: pid, mollieId: pid, amount: +p.amount.value, method: 'online', t: Date.now() }; r.payments.push(q); } q.status = p.status === 'paid' ? 'paid' : p.status; if (p._mode === 'test') q.test = true; if (p.status === 'paid') { q.t = Date.now(); q.method = 'online · ' + (p.method || 'Mollie') + (p._mode === 'test' ? ' (TEST)' : ''); } });
-      if (p.status === 'paid') await addLog(null, `${p._mode === 'test' ? 'TESTbetaling' : 'Online betaling'} ontvangen · ${rid} · € ${p.amount.value} · ${nm}`);
+      await settlePay(C, pid);
       return send(res, 200, { ok: true });
     }
     if (a === 'tv-pair-start' && req.method === 'POST') {
@@ -819,7 +849,9 @@ module.exports = async (req, res) => {
     if (u.role === 'guest') {
       const gid = u.gid;
       if (a === 'g-me') {
-        const [{ data: G }, { data: O }, { data: C0 }] = await Promise.all([load('guests'), load('orders'), load('config')]);
+        let [{ data: G }, { data: O }, { data: C0 }] = await Promise.all([load('guests'), load('orders'), load('config')]);
+        const stale = G.reservations.filter(r => r.guestId === gid && r.status === 'wacht op betaling' && r.holdUntil < Date.now());
+        if (stale.length && mollieKey(C0)) { for (const r of stale) { const l = (r.payments || []).filter(x => x.mollieId).slice(-1)[0]; if (l) { try { await settlePay(C0, l.mollieId); } catch (e) {} } } G = (await load('guests')).data; }
         const g = G.guests.find(x => x.id === gid);
         if (!g) return send(res, 401, { error: 'Log opnieuw in' });
         return send(res, 200, {
@@ -863,7 +895,13 @@ module.exports = async (req, res) => {
           const clash = await mutate('calendar', d => { const c = d.entries.find(x => x.room === r.room && x.from < r.to && x.to > r.from); if (c) return c; d.entries.push({ id: 'c' + r.id, ref: r.id, room: r.room, from: r.from, to: r.to, type: 'booking', guest: g.name, guestId: gid, note: 'Online · ' + r.guests + ' pers.' + (r.extras.ontbijt ? ' · ontbijt' + (r.bfName ? ' (' + r.bfName + ')' : '') : '') + (r.extras.late ? ' · late check-out' : ''), by: 'Website', created: Date.now() }); return null; });
           if (clash) return send(res, 409, { error: 'Deze kamer is net bezet voor (een deel van) deze periode. Kies andere data.' });
         }
+        const payFirst = !!b.payFirst && !!mollieKey(C) && BZ.totals(C, r).due >= 1;
+        if (payFirst) { r.status = 'wacht op betaling'; r.holdUntil = Date.now() + 60 * 60e3; }
         await mutate('guests', d => { d.reservations.push(r); });
+        if (payFirst) {
+          try { const url = await startPay(C, r, 'due'); await addLog({ name: g.name }, `Reservatie ${r.id} aangemaakt · wacht op betaling`); return send(res, 200, { ok: true, reservation: r, url }); }
+          catch (e) { await mutate('guests', d => { d.reservations = d.reservations.filter(x => x.id !== r.id); }); if (kind === 'room') await mutate('calendar', d => { d.entries = d.entries.filter(x => x.ref !== r.id); }); return send(res, 502, { error: 'Betalen lukt nu niet: ' + e.message + '. Probeer het zo opnieuw.' }); }
+        }
         await addLog({ name: g.name }, `Reservatie ${r.id} · ${kind === 'room' ? r.roomName + ' ' + r.from + ' → ' + r.to : (kind === 'event' ? r.title + ' ' : kind === 'wellness' ? 'Wellness ' : kind === 'lessen' ? 'Lessenreeks ' : 'Vrij atelier ') + r.date}`);
         if (kind === 'room' && r.from <= today()) { try { await tvSync(); } catch (e) {} }
         await sendMail('reservation', g, r);
@@ -875,12 +913,16 @@ module.exports = async (req, res) => {
         const { data: G } = await load('guests');
         const r = G.reservations.find(x => x.id === b.id && x.guestId === gid);
         if (!r || r.status === 'geannuleerd') return send(res, 404, { error: 'Reservatie niet gevonden' });
-        const T = BZ.totals(C, r);
-        const amount = BZ.r2(b.what === 'deposit' ? Math.min(T.deposit, T.due) : T.due);
-        if (amount < 1) return send(res, 400, { error: 'Er staat niets meer open' });
-        const p = await mollie(C, 'payments', { method: 'POST', body: JSON.stringify({ amount: { currency: 'EUR', value: amount.toFixed(2) }, description: `Villa Amano · ${r.id}${b.what === 'deposit' ? ' · voorschot' : ''}`, redirectUrl: SITE() + '/portaal/?betaald=' + r.id, webhookUrl: SITE() + '/api/ops?a=mollie-hook', locale: 'nl_BE', metadata: { rid: r.id } }) });
-        await mutate('guests', d => { const x = d.reservations.find(y => y.id === r.id); if (x) { x.payments = x.payments || []; x.payments.push({ id: p.id, mollieId: p.id, amount, status: 'open', test: mollieMode(C) === 'test', method: 'online', t: Date.now(), what: b.what === 'deposit' ? 'voorschot' : 'saldo' }); } });
-        return send(res, 200, { ok: true, url: p._links.checkout.href });
+        try { return send(res, 200, { ok: true, url: await startPay(C, r, b.what) }); } catch (e) { return send(res, e.code || 502, { error: e.message }); }
+      }
+      if (a === 'g-paycheck') {
+        const { data: C } = await load('config'); const { data: G } = await load('guests');
+        const r = G.reservations.find(x => x.id === b.id && x.guestId === gid);
+        if (!r) return send(res, 404, { error: 'Reservatie niet gevonden' });
+        const last = (r.payments || []).filter(x => x.mollieId).slice(-1)[0];
+        if (!last || !mollieKey(C)) return send(res, 200, { status: r.status, pay: null });
+        const out = await settlePay(C, last.mollieId);
+        return send(res, 200, out || { status: r.status, pay: null });
       }
       if (a === 'g-checkin') {
         const tx = (v, n) => clean(v, n || 80);
