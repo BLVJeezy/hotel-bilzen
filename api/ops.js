@@ -3,6 +3,7 @@
 // Optioneel: OPS_SECRET (sessies), OPS_OWNER_PIN (vaste eigenaars-pincode).
 const crypto = require('crypto');
 const mail = require('./_mail');
+const PDF = require('./_pdf.js');
 const BZ = require('./_biz');
 let blob = null;
 try { blob = require('@vercel/blob'); } catch (e) { /* lokaal zonder dependency */ }
@@ -169,9 +170,13 @@ async function settlePay(C, pid, known) {
   if (!r0) return null;
   if (p.status === 'paid') await addLog(null, `${p._mode === 'test' ? 'TESTbetaling' : 'Online betaling'} ontvangen · ${rid} · € ${p.amount.value} · ${nm}`);
   if (became === 'ok') {
-    const { data: G } = await load('guests'); const g = G.guests.find(x => x.id === r0.guestId);
     await addLog({ name: nm }, `Reservatie ${rid} bevestigd na betaling`);
-    if (g) await sendMail('reservation', g, r0);
+    let inv = null;
+    try { const no = await ensureInvoiceNo(rid); const { data: G1 } = await load('guests'); const r1 = G1.reservations.find(x => x.id === rid) || r0; const g1 = G1.guests.find(x => x.id === r1.guestId) || {};
+      const B = BZ.biz(C); inv = { name: `Factuur-${no}-Villa-Amano.pdf`, pdf: await PDF.invoicePdf({ biz: B, guest: g1, r: r1, T: BZ.totals(C, r1), no, date: r1.invoiceDate || today() }) };
+      await addLog(null, `Factuur ${no} gemaakt en meegestuurd · ${nm}`); } catch (e) { console.error('pdf', e && e.message); }
+    const { data: G } = await load('guests'); const g = G.guests.find(x => x.id === r0.guestId);
+    if (g) await sendMail('reservation', g, r0, inv);
     if (r0.kind === 'room' && r0.from <= today()) { try { await tvSync(); } catch (e) {} }
   }
   if (became === 'off') {

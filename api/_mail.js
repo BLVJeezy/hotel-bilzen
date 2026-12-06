@@ -23,16 +23,16 @@ ${cta ? `<tr><td style="padding:26px 32px 0" align="center"><a href="${cta[1]}" 
 const text = (title, rows, cta) => [title, '', ...(rows || []).map(([k, v]) => `${k}: ${v}`), '', cta ? `${cta[0]}: ${cta[1]}` : '', '', 'Villa Amano · Wijsstraat 1, 3740 Bilzen-Hoeselt'].join('\n');
 
 let SENDER = null;
-async function send(to, subject, html, txt, tags) {
-  if (SENDER) return SENDER(to, subject, html);
+async function send(to, subject, html, txt, tags, attachments) {
+  if (SENDER) return SENDER(to, subject, html, attachments);
   const key = process.env.RESEND_API_KEY || CFG.key;
   if (!key || !to) return { skipped: true };
-  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 5000);
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), attachments ? 12000 : 5000);
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', signal: ctrl.signal,
       headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: FROM(), to: [].concat(to), reply_to: REPLY(), subject, html, text: txt, tags }),
+      body: JSON.stringify({ from: FROM(), to: [].concat(to), reply_to: REPLY(), subject, html, text: txt, tags, ...(attachments && attachments.length ? { attachments } : {}) }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) console.error('resend', r.status, j && j.message);
@@ -60,10 +60,12 @@ module.exports = {
     const cta = ['Open je portaal', SITE + '/portaal/'];
     return send(g.email, 'Welkom bij Villa Amano', layout(t, 'Je account is aangemaakt. In je portaal vind je je reservaties met QR-code, bestel je ontbijt en boek je pottery- en wellnessmomenten.', null, cta, 'Tip: zet het portaal op je beginscherm, dan werkt het als een app.'), text(t, null, cta), [{ name: 'type', value: 'welcome' }]);
   },
-  reservation(g, r) {
+  reservation(g, r, inv) {
     const rows = resRows(r), cta = ['Bekijk in je portaal (met QR)', SITE + '/portaal/?nieuw=' + r.id];
     const t = r.kind === 'room' ? 'Je verblijf is bevestigd' : 'Je reservatie is bevestigd';
-    const p = [send(g.email, `${t} · ${r.id}`, layout(t, `Dag ${esc(g.name.split(' ')[0])}, we kijken ernaar uit je te ontvangen. Je QR-code staat in je portaal; laat die bij aankomst scannen.`, rows, cta, 'Wijzigen of annuleren kan tot 48 uur voor aankomst, gratis, via je portaal. Daarna is wijzigen niet meer mogelijk.'), text(t, rows, cta), [{ name: 'type', value: 'reservation' }])];
+    const att = inv && inv.pdf ? [{ filename: inv.name, content: inv.pdf.toString('base64') }] : null;
+    const paid = att ? ' Je betaling is goed ontvangen; de factuur zit als PDF in bijlage.' : '';
+    const p = [send(g.email, `${t} · ${r.id}`, layout(t, `Dag ${esc(g.name.split(' ')[0])}, we kijken ernaar uit je te ontvangen.${paid} Je QR-code staat in je portaal; laat die bij aankomst scannen.`, rows, cta, 'Wijzigen of annuleren kan tot 48 uur voor aankomst, gratis, via je portaal. Daarna is wijzigen niet meer mogelijk.'), text(t, rows, cta), [{ name: 'type', value: 'reservation' }], att)];
     if (staff().length) p.push(send(staff(), `Nieuwe reservatie ${r.id} · ${g.name}`, layout('Nieuwe reservatie', `${esc(g.name)} · ${esc(g.email)}${g.phone ? ' · ' + esc(g.phone) : ''}`, rows, ['Open ops', SITE + '/va-team-7q4k/']), text('Nieuwe reservatie', rows), [{ name: 'type', value: 'staff' }]));
     return Promise.all(p);
   },

@@ -1,5 +1,8 @@
 {
   "name": "villa-amano",
   "private": true,
-  "dependencies": { "@vercel/blob": "^2.8.2" }
+  "dependencies": {
+    "@vercel/blob": "^2.8.2",
+    "pdf-lib": "^1.17.1"
+  }
 }
