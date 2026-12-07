@@ -1365,7 +1365,7 @@ module.exports = async (req, res) => {
     }
     if (a === 'demo-seed' || a === 'demo-clear') {
       if (!tech) return send(res, 403, { error: 'Alleen de beheerder (Solyn)' });
-      const email = process.env.DEMO_SEED_EMAIL || 'voorbeeld@villa-amano.com';
+      const email = process.env.DEMO_SEED_EMAIL || 'voorbeeld@villa-amano.be';
       if (a === 'demo-clear') {
         await mutate('guests', d => { d.reservations = d.reservations.filter(r => !r.demo); });
         await mutate('calendar', d => { d.entries = d.entries.filter(e => !e.demo); });

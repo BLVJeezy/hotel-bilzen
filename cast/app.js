@@ -192,7 +192,7 @@
   VIEWS.today.focus = function () { return (S.d.events || []).length ? 'ev0' : 'tip-biesen'; };
   VIEWS.contact = function () {
     var I = S.d.info || {}, wa = (I.whatsapp || '').replace(/[^\d]/g, '');
-    var items = [{ id: 'mail', ic: '✉', title: t('mail'), sub: 'info@villa-amano.com', qr: 'mailto:info@villa-amano.com', cap: 'info@villa-amano.com' }];
+    var items = [{ id: 'mail', ic: '✉', title: t('mail'), sub: 'info@villa-amano.be', qr: 'mailto:info@villa-amano.be', cap: 'info@villa-amano.be' }];
     if (wa) items.push({ id: 'wa', ic: '✆', title: t('whatsapp'), sub: '+' + wa, qr: 'https://wa.me/' + wa, cap: t('whatsappScan') });
     items.push({ id: 'sos', ic: '!', title: t('emergency'), sub: '112', big: '112' });
     return listView(t('tContact'), items, '<p class="note" style="margin-top:1.2rem">' + esc(t('noReception')) + '</p>');

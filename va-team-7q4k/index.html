@@ -493,7 +493,7 @@ async function mailSheet(){let st={};try{st=await api('mail-status')}catch(e){}
  <label class="field" ${S.tech?'':'style="display:none"'}><span>Resend API-sleutel ${st.on?'(ingesteld, laat leeg om te behouden)':''}</span><input id="mk" placeholder="re_…" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
  <label class="field"><span>Afzender</span><input id="mf" value="${esc(st.from||'')}" autocapitalize="off" spellcheck="false"></label>
  <label class="field"><span>Antwoorden naar</span><input id="mr" value="${esc(st.replyTo||'')}" autocapitalize="off" spellcheck="false"></label>
- <label class="field"><span>Melding naar eigenaar (komma's)</span><input id="mn" value="${esc((st.notify||[]).join(', '))}" placeholder="info@villa-amano.com" autocapitalize="off" spellcheck="false"></label>
+ <label class="field"><span>Melding naar eigenaar (komma's)</span><input id="mn" value="${esc((st.notify||[]).join(', '))}" placeholder="info@villa-amano.be" autocapitalize="off" spellcheck="false"></label>
  <label class="field"><span>Link voor reviews (bv. Google)</span><input id="mrv" value="${esc(st.reviewUrl||'')}" placeholder="https://g.page/r/…" autocapitalize="off" spellcheck="false"></label>
  <button class="cta full" id="ms">Opslaan</button>
  <label class="field" style="margin-top:16px"><span>Testmail sturen naar</span><input id="mt" type="email" placeholder="jij@voorbeeld.be"></label><button class="btn2" style="width:100%" id="mtb">Verstuur test</button>

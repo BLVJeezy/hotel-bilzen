@@ -287,7 +287,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:i
 
 <script>
 const R={rose:['Rose Quartz','#e8a0b0','rose-1'],clear:['Clear Quartz','#cfe3ee','clear-1'],sun:['Sunstone','#e6b866','sun-1'],moon:['Moonstone','#9fb8e6','moon-1'],amethyst:['Amethyst','#b48ce6','ame-1']};
-const ADDR='Wijsstraat 1, 3740 Bilzen-Hoeselt',MAIL='info@villa-amano.com',MAPS='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Wijsstraat 1, 3740 Bilzen');
+const ADDR='Wijsstraat 1, 3740 Bilzen-Hoeselt',MAIL='info@villa-amano.be',MAPS='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Wijsstraat 1, 3740 Bilzen');
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pd=s=>new Date(s+'T12:00'),nice=s=>pd(s).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'});
 const fmt=n=>'€ '+Number(n).toLocaleString('nl-BE',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
@@ -363,7 +363,7 @@ function vHome(){const t=D.today,rs=D.reservations.filter(r=>r.status!=='geannul
   <div class="steps4">${st.map(([l,on],i)=>`<div class="${on?'on':''}"><i>${on?'✓':i+1}</i><span>${l}</span></div>`).join('')}</div>
   <button class="cta big" onclick="${A[1]}">${A[0]} <svg><use href="#i-arrow"/></svg></button><p class="hint">${A[2]}</p>
   ${due>0&&D.payOnline&&ph!=='bye'&&ph!=='uit'?`<button class="lnk" data-pay="${stay.id}" data-w="due">Nu al betalen (${fmt(due)})</button>`:''}</div></div>`;
-  const Q=[['i-qr','Mijn code',`qrSheet('${stay.id}')`],ph==='nu'||ph==='uit'?['i-tray','Ontbijt',`location.href='/ontbijt?kamer=${stay.roomNo}'`]:['i-pin','Route',`window.open('${MAPS}','_blank')`],['i-glass','Iets nodig?','needSheet()'],ph==='nu'||ph==='uit'?['i-pin','Route',`window.open('${MAPS}','_blank')`]:['i-mail','Mail ons',`location.href='mailto:info@villa-amano.com'`]];
+  const Q=[['i-qr','Mijn code',`qrSheet('${stay.id}')`],ph==='nu'||ph==='uit'?['i-tray','Ontbijt',`location.href='/ontbijt?kamer=${stay.roomNo}'`]:['i-pin','Route',`window.open('${MAPS}','_blank')`],['i-glass','Iets nodig?','needSheet()'],ph==='nu'||ph==='uit'?['i-pin','Route',`window.open('${MAPS}','_blank')`]:['i-mail','Mail ons',`location.href='mailto:info@villa-amano.be'`]];
   x+=`<div class="qa">${Q.map(([ic,l,f])=>`<button onclick="${f}"><span><svg><use href="#${ic}"/></svg></span>${l}</button>`).join('')}</div>`}
  else x+=`<div class="hero1 empty1"><div class="im" style="background-image:url('/img/moon-1.jpg')"></div><div class="bd"><h2>Kom je logeren?</h2><p class="hint" style="margin:4px 0 16px">Vijf kamers, elk met de sfeer van een edelsteen.</p><button class="cta big" onclick="VABook.open('rose')">Kies je kamer <svg><use href="#i-arrow"/></svg></button></div></div>`;
  x+=`</div><div class="sgr">`;
