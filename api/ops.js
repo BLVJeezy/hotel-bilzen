@@ -450,8 +450,10 @@ module.exports = async (req, res) => {
       return send(res, 200, data, { 'cache-control': 's-maxage=20, stale-while-revalidate=60' });
     }
     if (a === 'events') {
-      const { data } = await load('agenda');
-      return send(res, 200, { events: data.events }, { 'cache-control': 's-maxage=30, stale-while-revalidate=120' });
+      const [{ data }, { data: C }] = await Promise.all([load('agenda'), loadC('config', 3e3)]);
+      const hide = siteOf(C).hidePrices;
+      const events = hide ? data.events.map(e => ({ ...e, price: /gratis|free|gratuit/i.test(String(e.price || '')) ? e.price : 'Op aanvraag' })) : data.events;
+      return send(res, 200, { events }, { 'cache-control': 's-maxage=10, stale-while-revalidate=30' });
     }
     if (a === 'site-flags') {
       const { data: C } = await loadC('config', 3e3);
@@ -489,7 +491,8 @@ module.exports = async (req, res) => {
     }
     if (a === 'prices') {
       const { data } = await load('config');
-      return send(res, 200, { prices: data.prices }, { 'cache-control': 's-maxage=60' });
+      if (siteOf(data).hidePrices) return send(res, 200, { prices: null, hidden: true }, { 'cache-control': 'no-store' });
+      return send(res, 200, { prices: data.prices }, { 'cache-control': 's-maxage=10' });
     }
     if (a === 'order' && req.method === 'POST') {
       const b = await body(req);
