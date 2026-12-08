@@ -19,7 +19,7 @@
   window.VAFlags = F;
 
   // ---------- prijzen ----------
-  var PR = /(?:(?:vanaf|à partir de|a partir de|from|ab)\s+)?(?:€\s?\d[\d.,]*(?:\s?[-–]\s?€?\s?\d[\d.,]*)?|\d[\d.,]*\s?€)(?:\s?(?:p\.\s?p\.|pp\b|per\s+(?:nacht|persoon|ochtend|dag|maand|kamer|night|person|day|month)|par\s+(?:nuit|personne|jour|mois)|\/\s?(?:nacht|maand|nuit|night|mois|month|p\.p\.)|eenmalig|unique))*/gi;
+  var PR = /(?:(?:vanaf|à partir de|a partir de|from|ab)\s+)?(?:€\s?\d[\d.,]*(?:\s?[-–]\s?€?\s?\d[\d.,]*)?|\d[\d.,]*\s?€)(?:\s?(?:p\.\s?p\.|pp\b|per\s+(?:nacht|persoon|ochtend|dag|maand|kamer|night|person|day|month)|par\s+(?:nuit|personne|jour|mois)|\/\s?(?:nacht|maand|nuit|night|mois|month|p\.p\.)|eenmalig|unique|[×x]\s?\d+\s?(?:nachten|nacht|nights?|nuits?|nächte|nacht|personen|persons?|pers\.?)))*/gi;
   var ORIG = []; // [node, oude tekst] of [el, attr, oude waarde] om terug te zetten zonder herladen
   var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, TITLE: 1 };
   function scrub(root) {
