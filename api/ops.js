@@ -50,6 +50,7 @@ const DEFAULTS = {
   log: () => ({ log: [] }),
   housekeeping: () => ({ days: {} }),
   auth: () => ({ fails: {} }),
+  jobs: () => ({ jobs: [], apps: [] }),
   tv: () => ({ def: { greeting: 'Welkom in Villa Amano', greetingGuest: 'Welkom, {naam}', sub: 'Rest · Create · Be', bg: 'villa-avond', lines: ['Ontbijt van 7:30 tot 10:30', 'Pottery House open tot 22:00', 'Vragen? Open je portaal of spreek ons aan'] }, rooms: {}, pending: {}, v: 1 }),
 };
 
@@ -65,6 +66,27 @@ const PLANS = {
 // Wie toch mag reserveren als het vergrendeld is: lijst in het Operations Center (config.site.allow).
 const siteOf = C => ({ hidePrices: !!(C.site && C.site.hidePrices), lockBooking: !!(C.site && C.site.lockBooking), allow: ((C.site && C.site.allow) || []).map(x => String(x).toLowerCase()) });
 const canBookOf = (C, g) => !siteOf(C).lockBooking || !!(g && siteOf(C).allow.includes(String(g.email || '').toLowerCase()));
+// Vacatures: cv (pdf/doc/docx) en foto (jpg/png/webp) verplicht; bestanden privé in Blob onder ops/jobs/<id>/.
+const JOB_FILES = { cv: { 'application/pdf': 'pdf', 'application/msword': 'doc', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx' }, photo: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } };
+const JOB_MAX = { cv: 2.5 * 1048576, photo: 1.5 * 1048576 };
+const JOB_STATUS = ['nieuw', 'bekeken', 'uitgenodigd', 'afgewezen', 'aangenomen'];
+const MEMFILES = {};
+async function putFile(path, buf, type) { if (!hasStore()) { MEMFILES[path] = { buf, type }; return; } await blob.put('ops/' + path, buf, { access: 'private', contentType: type, addRandomSuffix: false, allowOverwrite: true }); }
+async function getFile(path) { if (!hasStore()) return MEMFILES[path] || null; const r = await blob.get('ops/' + path, { access: 'private', useCache: false }).catch(() => null); if (!r) return null; return { buf: Buffer.from(await new Response(r.stream).arrayBuffer()), type: r.blob.contentType }; }
+async function delFiles(paths) { if (!hasStore()) { paths.forEach(x => delete MEMFILES[x]); return; } try { await blob.del(paths.map(x => 'ops/' + x)); } catch (e) {} }
+function decodeFile(f, kind) {
+  if (!f || typeof f.data !== 'string') return { error: kind === 'cv' ? 'Voeg je cv toe' : 'Voeg een foto van jezelf toe' };
+  const ext = JOB_FILES[kind][String(f.type || '').toLowerCase()];
+  if (!ext) return { error: kind === 'cv' ? 'Je cv moet een pdf- of Word-bestand zijn' : 'Je foto moet een jpg, png of webp zijn' };
+  const buf = Buffer.from(f.data.replace(/^data:[^,]*,/, ''), 'base64');
+  if (!buf.length) return { error: 'Het bestand is leeg' };
+  if (buf.length > JOB_MAX[kind]) return { error: kind === 'cv' ? 'Je cv is te groot (max. 2,5 MB)' : 'Je foto is te groot (max. 1,5 MB)' };
+  const magic = buf.slice(0, 4).toString('hex');
+  const okMagic = { pdf: /^25504446/, doc: /^d0cf11e0/, docx: /^504b0304/, jpg: /^ffd8ff/, png: /^89504e47/, webp: /^52494646/ }[ext];
+  if (!okMagic.test(magic)) return { error: 'Dit bestand lijkt beschadigd of heeft een verkeerd type' };
+  return { buf, ext, type: f.type, name: clean(f.name, 120) || (kind + '.' + ext) };
+}
+const jobPublic = j => ({ id: j.id, title: j.title, kind: j.kind || '', hours: j.hours || '', start: j.start || '', intro: j.intro || '', tasks: j.tasks || [], profile: j.profile || [], offer: j.offer || [] });
 const EXTRA_PRICES = { ontbijt: 25, well: 35, bike: 45, late: 45 };
 function quote(cfg, r) {
   if (r.kind === 'room') {
@@ -437,6 +459,33 @@ module.exports = async (req, res) => {
       const gu = verify((req.headers.authorization || '').replace(/^Bearer /, ''));
       if (!canBook && gu && gu.role === 'guest') { const { data: G } = await load('guests'); canBook = canBookOf(C, G.guests.find(x => x.id === gu.gid)); }
       return send(res, 200, { ...f, canBook }, { 'cache-control': 'no-store' });
+    }
+    if (a === 'jobs') {
+      const { data: J } = await loadC('jobs', 30e3);
+      return send(res, 200, { jobs: (J.jobs || []).filter(j => j.active !== false).map(jobPublic) });
+    }
+    if (a === 'job-apply' && req.method === 'POST') {
+      const lk = await locked('job:' + ipOf(req)); if (lk) return send(res, 429, { error: `Even te veel sollicitaties vanaf dit toestel. Probeer opnieuw over ${lk} minuten.` });
+      const b = await body(req);
+      if (b.website) return send(res, 200, { ok: true }); // honeypot
+      const { data: J0 } = await load('jobs');
+      const job = b.jobId === 'open' ? { id: 'open', title: 'Open sollicitatie' } : (J0.jobs || []).find(j => j.id === b.jobId && j.active !== false);
+      if (!job) return send(res, 400, { error: 'Kies een vacature' });
+      const name = clean(b.name, 80), email = clean(b.email, 120).toLowerCase(), phone = clean(b.phone, 40), motivation = clean(b.motivation, 3000);
+      if (!name) return send(res, 400, { error: 'Vul je naam in' });
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res, 400, { error: 'Vul een geldig e-mailadres in' });
+      if (!b.consent) return send(res, 400, { error: 'Geef toestemming om je gegevens te verwerken' });
+      const cv = decodeFile(b.cv, 'cv'); if (cv.error) return send(res, 400, { error: cv.error });
+      const ph = decodeFile(b.photo, 'photo'); if (ph.error) return send(res, 400, { error: ph.error });
+      const app = { id: 'S' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(2).toString('hex'), jobId: job.id, jobTitle: job.title, name, email, phone, motivation, created: Date.now(), status: 'nieuw', cvName: cv.name, cvPath: '', photoPath: '' };
+      app.cvPath = `jobs/${app.id}/cv.${cv.ext}`; app.photoPath = `jobs/${app.id}/foto.${ph.ext}`;
+      try { await putFile(app.cvPath, cv.buf, cv.type); await putFile(app.photoPath, ph.buf, ph.type); }
+      catch (e) { console.error('job files', e && e.message); return send(res, 502, { error: 'Uploaden lukt nu niet. Probeer het zo opnieuw of mail naar info@villa-amano.be.' }); }
+      await mutate('jobs', d => { d.apps = d.apps || []; d.apps.unshift(app); });
+      await failed([['job:' + ipOf(req), 6]]);
+      await addLog({ name }, `Nieuwe sollicitatie ${app.id} · ${job.title}`);
+      await sendMail('jobStaff', app); await sendMail('jobThanks', app);
+      return send(res, 200, { ok: true, id: app.id });
     }
     if (a === 'prices') {
       const { data } = await load('config');
@@ -1075,6 +1124,22 @@ module.exports = async (req, res) => {
       if (!url.searchParams.get('t')) return send(res, 200, { templates: mail.TEMPLATES });
       return send(res, 200, { mails: mail.preview(url.searchParams.get('t')) });
     }
+    if (a === 'job-list') {
+      if (!can(u, 'staff')) return send(res, 403, { error: 'Geen toegang' });
+      const { data: J } = await load('jobs');
+      return send(res, 200, { jobs: J.jobs || [], apps: (J.apps || []).map(x => ({ ...x, cvPath: undefined, photoPath: undefined })) });
+    }
+    if (a === 'job-file') {
+      if (!can(u, 'staff')) return send(res, 403, { error: 'Geen toegang' });
+      const { data: J } = await load('jobs');
+      const x = (J.apps || []).find(y => y.id === url.searchParams.get('id'));
+      const path = x && (url.searchParams.get('k') === 'photo' ? x.photoPath : x.cvPath);
+      const f = path && await getFile(path);
+      if (!f) return send(res, 404, { error: 'Bestand niet gevonden' });
+      res.statusCode = 200; res.setHeader('content-type', f.type || 'application/octet-stream'); res.setHeader('cache-control', 'no-store');
+      if (url.searchParams.get('k') !== 'photo') res.setHeader('content-disposition', `attachment; filename="${(x.name + ' cv').replace(/[^\w .-]/g, '')}.${path.split('.').pop()}"`);
+      return res.end(f.buf);
+    }
     if (a === 'tv-apps-get') {
       if (u.role !== 'owner') return send(res, 403, { error: 'Alleen de eigenaar' });
       const [{ data: A }, { data: I }] = await Promise.all([load('tvapps'), load('tvinstalled')]);
@@ -1419,6 +1484,28 @@ module.exports = async (req, res) => {
       if (v && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(v)) return send(res, 400, { error: 'Dit lijkt geen Google Client ID (…apps.googleusercontent.com)' });
       await mutate('config', C => { C.googleClientId = v; });
       await addLog(u, v ? 'Google-login gekoppeld' : 'Google-login ontkoppeld');
+      return send(res, 200, { ok: true });
+    }
+    if (a === 'job-save' || a === 'job-del' || a === 'job-app-status' || a === 'job-app-del') {
+      if (!can(u, 'staff')) return send(res, 403, { error: 'Geen toegang' });
+      let err = null, msg = '', drop = [];
+      const lines = v => (Array.isArray(v) ? v : String(v || '').split('\n')).map(x => clean(x, 200)).filter(Boolean).slice(0, 15);
+      await mutate('jobs', J => {
+        J.jobs = J.jobs || []; J.apps = J.apps || [];
+        if (a === 'job-save') {
+          const title = clean(b.title, 80); if (!title) { err = 'Geef de vacature een titel'; return; }
+          let j = J.jobs.find(x => x.id === b.id); if (!j) { j = { id: 'v' + id(), created: Date.now() }; J.jobs.push(j); }
+          Object.assign(j, { title, kind: clean(b.kind, 60), hours: clean(b.hours, 60), start: clean(b.start, 60), intro: clean(b.intro, 1200), tasks: lines(b.tasks), profile: lines(b.profile), offer: lines(b.offer), active: b.active !== false });
+          msg = 'Vacature opgeslagen: ' + title;
+        }
+        if (a === 'job-del') { const j = J.jobs.find(x => x.id === b.id); if (!j) { err = 'Niet gevonden'; return; } J.jobs = J.jobs.filter(x => x !== j); msg = 'Vacature verwijderd: ' + j.title; }
+        if (a === 'job-app-status') { const x = J.apps.find(y => y.id === b.id); if (!x || !JOB_STATUS.includes(b.status)) { err = 'Niet gevonden'; return; } x.status = b.status; msg = `Sollicitatie ${x.id}: ${b.status}`; }
+        if (a === 'job-app-del') { const x = J.apps.find(y => y.id === b.id); if (!x) { err = 'Niet gevonden'; return; } drop = [x.cvPath, x.photoPath].filter(Boolean); J.apps = J.apps.filter(y => y !== x); msg = `Sollicitatie ${x.id} verwijderd (met cv en foto)`; }
+      });
+      if (err) return send(res, 400, { error: err });
+      if (drop.length) await delFiles(drop);
+      delete CACHE.jobs;
+      await addLog(u, msg);
       return send(res, 200, { ok: true });
     }
     if (a === 'site-set') {

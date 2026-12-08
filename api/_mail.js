@@ -103,6 +103,16 @@ module.exports = {
     const rows = [['Datum', nice(o.date) + ' · ' + o.time], ['Waar', o.where === 'terras' ? 'Terras' : 'Op de kamer'], ['Kamer', o.roomName], ['Bestelling', items], ['Inbegrepen', o.included + ' menu(s)'], ['Op de kamerrekening', eur(o.total)], ['Bestelnummer', o.id], ['Via', o.via === 'tv' ? 'Tv op de kamer' : 'Portaal']];
     return send(staff(), `Ontbijt ${o.id}${o.via === 'tv' ? ' via tv' : ''} · kamer ${o.room} · ${o.time}`, layout('Nieuwe ontbijtbestelling', esc(o.guestName || ''), rows, ['Open ops', SITE + '/va-team-7q4k/']), text('Ontbijt', rows), [{ name: 'type', value: 'staff' }]);
   },
+  jobStaff(a) {
+    if (!staff().length) return Promise.resolve({ skipped: true });
+    const rows = [['Vacature', a.jobTitle], ['Naam', a.name], ['E-mail', a.email], ['Telefoon', a.phone || '—'], ['Cv', a.cvName], ['Nummer', a.id]];
+    return send(staff(), `Sollicitatie ${a.jobTitle} · ${a.name}`, layout('Nieuwe sollicitatie', esc(a.motivation || '').slice(0, 600), rows, ['Open ops', SITE + '/va-team-7q4k/#jobs']), text('Nieuwe sollicitatie', rows), [{ name: 'type', value: 'staff' }]);
+  },
+  jobThanks(a) {
+    const t = 'Bedankt voor je sollicitatie';
+    const rows = [['Vacature', a.jobTitle], ['Naam', a.name]];
+    return send(a.email, t + ' · Villa Amano', layout(t, `Hallo ${esc(a.name)}, we hebben je sollicitatie goed ontvangen. We bekijken ze met aandacht en laten je zo snel mogelijk iets weten.`, rows, null, 'Je gegevens bewaren we enkel voor deze sollicitatie en verwijderen we na maximaal 1 jaar, of eerder als je dat vraagt.'), text(t, rows), [{ name: 'type', value: 'job' }]);
+  },
   loginCode(to, code) {
     const t = 'Je inlogcode';
     return send(to, 'Inlogcode Operations center Villa Amano: ' + code,

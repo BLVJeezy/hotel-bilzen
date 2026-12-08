@@ -409,6 +409,7 @@ function TOOLS(){const P=S.perms,o=S.user.role==='owner';return [
  P.includes('guests')&&['reg','Gastenregister','i-key',"regView()"],
  P.includes('guests')&&['pay','Facturen & betalingen','i-euro',"payView()"],
  P.includes('prices')&&['site','Website: prijzen & reserveren','i-web',"siteView()"],
+ P.includes('staff')&&['jobs','Vacatures & sollicitaties','i-team',"jobsView()"],
  o&&['rep','Rapporten & export','i-log',"reportView()"],
  P.includes('staff')&&['staff','Personeel','i-team',"staffView()"],
 ].filter(Boolean)}
@@ -668,6 +669,33 @@ function menusView(){const M=JSON.parse(JSON.stringify(S.menus)),own=S.user.role
  $('#app').querySelectorAll('[data-x]').forEach(c=>c.onchange=()=>M.extras[c.dataset.x].active=c.checked);
  $('#sv').onclick=async()=>{$('#app').querySelectorAll('[data-it]').forEach(t=>M.menus[t.dataset.it].items=t.value.split('\n').map(s=>s.trim()).filter(Boolean));$('#app').querySelectorAll('[data-p]').forEach(t=>M.menus[t.dataset.p].price=+t.value);$('#app').querySelectorAll('[data-nl]').forEach(t=>M.menus[t.dataset.mi]['name_'+t.dataset.nl]=t.value.trim());$('#app').querySelectorAll('[data-il]').forEach(t=>M.menus[t.dataset.mi]['items_'+t.dataset.il]=t.value.split('\n').map(x=>x.trim()).filter(Boolean));
   try{await api('menus-save',M);S.menus=M;toast('Opgeslagen ✓')}catch(e){toast(e.message,1)}}}
+let JOBS=null;const JST=['nieuw','bekeken','uitgenodigd','afgewezen','aangenomen'];
+async function jobFile(id,k){const r=await fetch('/api/ops?a=job-file&id='+encodeURIComponent(id)+'&k='+k,{headers:{authorization:'Bearer '+TOKEN}});if(!r.ok)throw new Error('Bestand niet gevonden');return URL.createObjectURL(await r.blob())}
+async function jobsView(){$('#title').textContent='Vacatures';$('#app').innerHTML='<p class="k" style="margin:4px">Laden…</p>';
+ try{JOBS=await api('job-list')}catch(e){$('#app').innerHTML='<p class="k">'+esc(e.message)+'</p>';return}
+ const A=JOBS.apps||[],J=JOBS.jobs||[],d=t=>new Date(t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'});
+ $('#app').innerHTML=`<button class="btn2" style="margin-bottom:12px" onclick="go('more')">← Terug</button>
+ <div class="sec"><h3>Sollicitaties (${A.length})</h3></div>
+ ${A.length?A.map(x=>`<div class="card" data-app="${esc(x.id)}"><div class="row" style="align-items:flex-start;gap:12px"><span class="jph" data-ph="${esc(x.id)}" style="flex:none;width:56px;height:56px;border-radius:14px;background:#ffffff12 center/cover no-repeat"></span><div class="tx"><b>${esc(x.name)}</b><small style="display:block">${esc(x.jobTitle)} · ${d(x.created)}</small><small style="display:block"><a href="mailto:${esc(x.email)}" style="color:inherit">${esc(x.email)}</a>${x.phone?' · <a href="tel:'+esc(x.phone)+'" style="color:inherit">'+esc(x.phone)+'</a>':''}</small></div></div>
+  ${x.motivation?`<p style="margin:10px 0 0;white-space:pre-wrap;font-size:14px;line-height:1.5;opacity:.85">${esc(x.motivation)}</p>`:''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><select data-st="${esc(x.id)}" style="flex:1;min-width:140px;min-height:44px;border-radius:12px;border:1px solid #ffffff2e;background:#ffffff10;color:inherit;padding:0 12px;font:inherit">${JST.map(s=>`<option ${s===x.status?'selected':''}>${s}</option>`).join('')}</select><button class="btn2" data-cv="${esc(x.id)}">Cv openen</button><button class="btn2" data-big="${esc(x.id)}">Foto</button><button class="btn2" data-del="${esc(x.id)}">Verwijder</button></div></div>`).join(''):'<div class="card"><p class="k" style="margin:0">Nog geen sollicitaties.</p></div>'}
+ <div class="sec"><h3>Vacatures op de website</h3></div>
+ ${J.map(j=>`<div class="card ${j.active===false?'off':''}"><div class="row"><div class="tx"><b>${esc(j.title)}</b><small>${esc([j.kind,j.hours,j.start].filter(Boolean).join(' · ')||'—')}${j.active===false?' · verborgen':''}</small></div><button class="btn2" data-ed="${esc(j.id)}">Bewerk</button></div></div>`).join('')||'<div class="card"><p class="k" style="margin:0">Nog geen vacatures. De pagina toont dan enkel "open sollicitatie".</p></div>'}
+ <button class="cta full" onclick="jobSheet()">Nieuwe vacature</button>
+ <p class="k" style="margin:14px 4px">Sollicitaties en hun cv en foto bewaar je maximaal 1 jaar (GDPR). Verwijder ze zodra de procedure klaar is.</p>`;
+ A.forEach(x=>jobFile(x.id,'photo').then(u=>{const e=document.querySelector(`[data-ph="${x.id}"]`);if(e)e.style.backgroundImage='url('+u+')'}).catch(()=>{}));
+ $('#app').querySelectorAll('[data-st]').forEach(el=>el.onchange=async()=>{try{await api('job-app-status',{id:el.dataset.st,status:el.value});toast('Opgeslagen ✓')}catch(e){toast(e.message,1)}});
+ $('#app').querySelectorAll('[data-cv]').forEach(el=>el.onclick=async()=>{try{const x=A.find(y=>y.id===el.dataset.cv),u=await jobFile(x.id,'cv'),l=document.createElement('a');l.href=u;l.download=x.name+' cv.'+(x.cvName.split('.').pop()||'pdf');document.body.appendChild(l);l.click();l.remove()}catch(e){toast(e.message,1)}});
+ $('#app').querySelectorAll('[data-big]').forEach(el=>el.onclick=async()=>{try{const u=await jobFile(el.dataset.big,'photo');openSheet(`<h3>Foto</h3><img src="${u}" alt="" style="width:100%;border-radius:16px">`)}catch(e){toast(e.message,1)}});
+ $('#app').querySelectorAll('[data-del]').forEach(el=>el.onclick=async()=>{if(el.dataset.sure!=='1'){el.dataset.sure='1';el.textContent='Zeker? Tik nog eens';setTimeout(()=>{el.dataset.sure='';el.textContent='Verwijder'},4000);return}try{await api('job-app-del',{id:el.dataset.del});toast('Verwijderd (met cv en foto)');jobsView()}catch(e){toast(e.message,1)}});
+ $('#app').querySelectorAll('[data-ed]').forEach(el=>el.onclick=()=>jobSheet(el.dataset.ed));}
+function jobSheet(jid){const j=(JOBS.jobs||[]).find(x=>x.id===jid)||{title:'',kind:'',hours:'',start:'',intro:'',tasks:[],profile:[],offer:[],active:true};
+ const f=(k,l,ph)=>`<label class="field"><span>${l}</span><input data-f="${k}" value="${esc(j[k]||'')}" placeholder="${ph||''}"></label>`,t=(k,l)=>`<label class="field"><span>${l} (één per regel)</span><textarea data-t="${k}">${esc((j[k]||[]).join('\n'))}</textarea></label>`;
+ openSheet(`<h3>${jid?'Vacature bewerken':'Nieuwe vacature'}</h3>${f('title','Titel','bv. Medewerker ontbijt')}${f('kind','Soort','bv. Deeltijds · Flexi-job')}${f('hours','Uren','bv. 20 u/week, vooral weekends')}${f('start','Start','bv. Vanaf januari 2027')}<label class="field"><span>Algemene info</span><textarea data-f="intro">${esc(j.intro||'')}</textarea></label>${t('tasks','Wat je doet')}${t('profile','Wie je bent')}${t('offer','Wat we bieden')}
+ <div class="row" style="margin:6px 0 14px"><div class="tx"><b>Zichtbaar op de website</b></div><label class="sw"><input type="checkbox" id="jA" ${j.active!==false?'checked':''}><i></i></label></div>
+ <button class="cta full" id="jS">Opslaan</button>${jid?'<button class="btn2" id="jD" style="width:100%;margin-top:10px">Vacature verwijderen</button>':''}`);
+ $('#jS').onclick=async()=>{const b={id:jid,active:$('#jA').checked};document.querySelectorAll('#sheet [data-f]').forEach(i=>b[i.dataset.f]=i.value);document.querySelectorAll('#sheet [data-t]').forEach(i=>b[i.dataset.t]=i.value.split('\n'));try{await api('job-save',b);closeSheet();toast('Opgeslagen ✓');jobsView()}catch(e){toast(e.message,1)}};
+ if(jid)$('#jD').onclick=async e=>{const el=e.target;if(el.dataset.sure!=='1'){el.dataset.sure='1';el.textContent='Zeker? Tik nog eens';return}try{await api('job-del',{id:jid});closeSheet();toast('Verwijderd');jobsView()}catch(x){toast(x.message,1)}}}
 function siteView(){$('#title').textContent='Website';const W=S.site||{hidePrices:false,lockBooking:false,allow:[]};
  $('#app').innerHTML=`<button class="btn2" style="margin-bottom:12px" onclick="go('more')">← Terug</button><p class="k" style="margin:0 4px 12px">Deze schakelaars werken meteen op villa-amano.be (binnen ± 15 seconden).</p>
  <div class="card"><div class="row"><div class="tx"><b>Prijzen verbergen</b><small>Alle bedragen op de website worden "op aanvraag". Facturen en het gastportaal blijven gewoon.</small></div><label class="sw"><input type="checkbox" id="stP" ${W.hidePrices?'checked':''}><i></i></label></div></div>

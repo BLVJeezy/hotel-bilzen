@@ -24,3 +24,8 @@ Outcome / was it right?: (later invullen; .com terugzetten als hoofdadres kan na
 Why: klant wil tijdelijk geen prijzen op de site en geen online reservaties, behalve voor Solyn zelf.
 Alternatives considered: prijzen hard uit de HTML halen (niet snel terug te zetten); hele boekingsmodule weghalen.
 Outcome / was it right?: (later invullen) · uitzonderingen staan in Beheer → Website, niet in de code; e-mailadressen op die lijst kunnen niet met wachtwoord geregistreerd worden (enkel Google of bestaand account).
+
+## 2026-12-08 — Vacaturepagina met verplicht cv en foto
+Why: klant wil online sollicitaties; cv en foto zijn op hun vraag verplicht.
+Alternatives considered: sollicitaties per mail; foto optioneel (minder risico op discriminatieklachten).
+Outcome / was it right?: (later invullen) · bestanden privé in Vercel Blob (ops/jobs/), enkel zichtbaar voor eigenaar in het Operations Center; maximaal 1 jaar bewaren, verwijderen kan per sollicitatie.
