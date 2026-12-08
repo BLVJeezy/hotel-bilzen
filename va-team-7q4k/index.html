@@ -408,6 +408,7 @@ function TOOLS(){const P=S.perms,o=S.user.role==='owner';return [
  P.includes('guests')&&['tv','Smart TV','i-web',"tvView()"],
  P.includes('guests')&&['reg','Gastenregister','i-key',"regView()"],
  P.includes('guests')&&['pay','Facturen & betalingen','i-euro',"payView()"],
+ P.includes('prices')&&['site','Website: prijzen & reserveren','i-web',"siteView()"],
  o&&['rep','Rapporten & export','i-log',"reportView()"],
  P.includes('staff')&&['staff','Personeel','i-team',"staffView()"],
 ].filter(Boolean)}
@@ -667,6 +668,13 @@ function menusView(){const M=JSON.parse(JSON.stringify(S.menus)),own=S.user.role
  $('#app').querySelectorAll('[data-x]').forEach(c=>c.onchange=()=>M.extras[c.dataset.x].active=c.checked);
  $('#sv').onclick=async()=>{$('#app').querySelectorAll('[data-it]').forEach(t=>M.menus[t.dataset.it].items=t.value.split('\n').map(s=>s.trim()).filter(Boolean));$('#app').querySelectorAll('[data-p]').forEach(t=>M.menus[t.dataset.p].price=+t.value);$('#app').querySelectorAll('[data-nl]').forEach(t=>M.menus[t.dataset.mi]['name_'+t.dataset.nl]=t.value.trim());$('#app').querySelectorAll('[data-il]').forEach(t=>M.menus[t.dataset.mi]['items_'+t.dataset.il]=t.value.split('\n').map(x=>x.trim()).filter(Boolean));
   try{await api('menus-save',M);S.menus=M;toast('Opgeslagen ✓')}catch(e){toast(e.message,1)}}}
+function siteView(){$('#title').textContent='Website';const W=S.site||{hidePrices:false,lockBooking:false,allow:[]};
+ $('#app').innerHTML=`<button class="btn2" style="margin-bottom:12px" onclick="go('more')">← Terug</button><p class="k" style="margin:0 4px 12px">Deze schakelaars werken meteen op villa-amano.be (binnen ± 15 seconden).</p>
+ <div class="card"><div class="row"><div class="tx"><b>Prijzen verbergen</b><small>Alle bedragen op de website worden "op aanvraag". Facturen en het gastportaal blijven gewoon.</small></div><label class="sw"><input type="checkbox" id="stP" ${W.hidePrices?'checked':''}><i></i></label></div></div>
+ <div class="card"><div class="row"><div class="tx"><b>Reserveren vergrendelen</b><small>Niemand kan online reserveren, behalve de e-mailadressen hieronder (ingelogd in het portaal).</small></div><label class="sw"><input type="checkbox" id="stL" ${W.lockBooking?'checked':''}><i></i></label></div>
+ <label class="field" style="margin-top:12px"><span>Mag toch reserveren (één e-mailadres per regel)</span><textarea id="stA" placeholder="naam@voorbeeld.be">${esc((W.allow||[]).join('\n'))}</textarea></label></div>
+ <button class="cta full" id="stS">Opslaan</button>`;
+ $('#stS').onclick=async()=>{const body={hidePrices:$('#stP').checked,lockBooking:$('#stL').checked,allow:$('#stA').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean)};try{const r=await api('site-set',body);S.site=r.site;toast('Opgeslagen ✓');siteView()}catch(e){toast(e.message,1)}}}
 function pricesSheet(){openSheet(`<h3>Kamerprijzen</h3><div class="sub">Prijs per nacht, inclusief btw.</div>${ROOMS.map(r=>`<label class="field"><span>${r[1]}</span><input type="number" data-r="${r[0]}" value="${S.prices[r[0]]}"></label>`).join('')}<button class="cta full" id="sv">Opslaan</button>`);
  $('#sv').onclick=async()=>{const p={};document.querySelectorAll('#sheet [data-r]').forEach(i=>p[i.dataset.r]=+i.value);try{await api('prices-save',{prices:p});S.prices=p;closeSheet();toast('Opgeslagen ✓')}catch(e){toast(e.message,1)}}}
 function staffView(){$('#title').textContent='Personeel';

@@ -19,3 +19,8 @@ Outcome / was it right?: (later invullen)
 Why: villa-amano.com staat geblokkeerd (nameservers emailverification.info = registrant-e-mail niet bevestigd); mails naar .com komen niet aan.
 Alternatives considered: wachten tot .com hersteld is.
 Outcome / was it right?: (later invullen; .com terugzetten als hoofdadres kan na herstel)
+
+## 2026-12-08 — Website-schakelaars in het Operations Center (prijzen verbergen, reserveren vergrendelen)
+Why: klant wil tijdelijk geen prijzen op de site en geen online reservaties, behalve voor Solyn zelf.
+Alternatives considered: prijzen hard uit de HTML halen (niet snel terug te zetten); hele boekingsmodule weghalen.
+Outcome / was it right?: (later invullen) · uitzonderingen staan in Beheer → Website, niet in de code; e-mailadressen op die lijst kunnen niet met wachtwoord geregistreerd worden (enkel Google of bestaand account).

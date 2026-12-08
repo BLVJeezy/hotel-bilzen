@@ -61,6 +61,10 @@ const PLANS = {
   'wellness-maand': { cat: 'wellness', name: 'Wellness maandabonnement', price: '€ 110 / maand', text: '4 bezoeken per maand, voorrang bij tijdsloten.' },
   'club': { cat: 'hotel', name: 'Amano Club', price: 'Gratis', text: '10% op elk verblijf, voorrang bij events en een welkomstdrankje.' },
 };
+// Website-schakelaars (Operations Center → Website): prijzen verbergen en reserveren vergrendelen.
+// Wie toch mag reserveren als het vergrendeld is: lijst in het Operations Center (config.site.allow).
+const siteOf = C => ({ hidePrices: !!(C.site && C.site.hidePrices), lockBooking: !!(C.site && C.site.lockBooking), allow: ((C.site && C.site.allow) || []).map(x => String(x).toLowerCase()) });
+const canBookOf = (C, g) => !siteOf(C).lockBooking || !!(g && siteOf(C).allow.includes(String(g.email || '').toLowerCase()));
 const EXTRA_PRICES = { ontbijt: 25, well: 35, bike: 45, late: 45 };
 function quote(cfg, r) {
   if (r.kind === 'room') {
@@ -426,6 +430,13 @@ module.exports = async (req, res) => {
     if (a === 'events') {
       const { data } = await load('agenda');
       return send(res, 200, { events: data.events }, { 'cache-control': 's-maxage=30, stale-while-revalidate=120' });
+    }
+    if (a === 'site-flags') {
+      const { data: C } = await loadC('config', 15e3);
+      const f = siteOf(C); let canBook = !f.lockBooking; delete f.allow;
+      const gu = verify((req.headers.authorization || '').replace(/^Bearer /, ''));
+      if (!canBook && gu && gu.role === 'guest') { const { data: G } = await load('guests'); canBook = canBookOf(C, G.guests.find(x => x.id === gu.gid)); }
+      return send(res, 200, { ...f, canBook }, { 'cache-control': 'no-store' });
     }
     if (a === 'prices') {
       const { data } = await load('config');
@@ -828,6 +839,7 @@ module.exports = async (req, res) => {
       if (a === 'g-register') {
         const name = clean(b.name, 80);
         if (!name) return send(res, 400, { error: 'Vul je naam in' });
+        if (siteOf((await load('config')).data).allow.includes(email)) return send(res, 409, { error: 'Dit e-mailadres kan je niet registreren met een wachtwoord. Tik op “Doorgaan met Google”.' });
         const r = await mutate('guests', d => {
           if (d.guests.some(x => x.email === email)) return 'dup';
           const salt = crypto.randomBytes(12).toString('hex');
@@ -879,6 +891,7 @@ module.exports = async (req, res) => {
         const { data: G0 } = await load('guests');
         const g = G0.guests.find(x => x.id === gid);
         if (!g) return send(res, 401, { error: 'Log opnieuw in' });
+        if (!canBookOf(C, g)) return send(res, 403, { error: 'Online reserveren is momenteel niet mogelijk. Neem contact op via info@villa-amano.be.', locked: true });
         const r = { id: 'R' + Date.now().toString(36).toUpperCase(), guestId: gid, guestName: g.name, kind, created: Date.now(), status: 'bevestigd', guests: Math.max(1, Math.min(6, parseInt(b.guests, 10) || 1)) };
         if (kind === 'room') {
           if (!ROOMS.includes(b.room) || !isDate(b.from) || !isDate(b.to) || b.to <= b.from || b.from < today()) return send(res, 400, { error: 'Kies geldige data' });
@@ -1030,7 +1043,7 @@ module.exports = async (req, res) => {
       if (u.role === 'owner') out.demoLogin = C.demoLogin !== false;
       out.tech = tech; out.hasAdmin = !!C.adminPinHash;
       if (tech && ((C.mail && C.mail.key && !String(C.mail.key).startsWith('enc:')) || (C.biz && C.biz.mollieKey && !String(C.biz.mollieKey).startsWith('enc:')))) await mutate('config', X => { if (X.mail && X.mail.key && !String(X.mail.key).startsWith('enc:')) X.mail.key = enc(X.mail.key); if (X.biz && X.biz.mollieKey && !String(X.biz.mollieKey).startsWith('enc:')) X.biz.mollieKey = enc(X.biz.mollieKey); });
-      if (can(u, 'prices')) out.prices = C.prices;
+      if (can(u, 'prices')) out.prices = C.prices, out.site = siteOf(C);
       if (can(u, 'staff')) { out.staff = C.staff.map(s => ({ id: s.id, name: s.name, role: s.role, email: s.email || '', active: s.active !== false })); out.staffSignup = C.staffSignup === true; }
       if (can(u, 'log')) out.log = (await load('log')).data.log.slice(0, 120);
       if (can(u, 'guests')) { const { data: G } = await load('guests'); out.guests = G.guests.map(g => ({ id: g.id, name: g.name, email: g.email, phone: g.phone, memberships: g.memberships || {}, n: G.reservations.filter(r => r.guestId === g.id && r.status !== 'geannuleerd').length })); out.reservations = G.reservations.slice(-200).map(r => r.checkin ? { ...r, checkin: { arrival: r.checkin.arrival, plate: r.checkin.plate, wishes: r.checkin.wishes, t: r.checkin.t } } : r); out.requests = G.requests.slice(0, 100); out.plans = PLANS; }
@@ -1407,6 +1420,14 @@ module.exports = async (req, res) => {
       await mutate('config', C => { C.googleClientId = v; });
       await addLog(u, v ? 'Google-login gekoppeld' : 'Google-login ontkoppeld');
       return send(res, 200, { ok: true });
+    }
+    if (a === 'site-set') {
+      if (!can(u, 'prices')) return send(res, 403, { error: 'Geen toegang' });
+      let f;
+      await mutate('config', C => { C.site = siteOf(C); if (b.hidePrices !== undefined) C.site.hidePrices = !!b.hidePrices; if (b.lockBooking !== undefined) C.site.lockBooking = !!b.lockBooking; if (Array.isArray(b.allow)) C.site.allow = b.allow.map(x => clean(x, 120).toLowerCase()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)).slice(0, 10); f = C.site; });
+      delete CACHE.config;
+      await addLog(u, `Website: prijzen ${f.hidePrices ? 'verborgen' : 'zichtbaar'} · reserveren ${f.lockBooking ? 'vergrendeld' : 'open'}`);
+      return send(res, 200, { ok: true, site: f });
     }
     if (a === 'prices-save') {
       if (!can(u, 'prices')) return send(res, 403, { error: 'Geen toegang' });
