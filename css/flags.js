@@ -20,6 +20,7 @@
 
   // ---------- prijzen ----------
   var PR = /(?:(?:vanaf|à partir de|a partir de|from|ab)\s+)?(?:€\s?\d[\d.,]*(?:\s?[-–]\s?€?\s?\d[\d.,]*)?|\d[\d.,]*\s?€)(?:\s?(?:p\.\s?p\.|pp\b|per\s+(?:nacht|persoon|ochtend|dag|maand|kamer|night|person|day|month)|par\s+(?:nuit|personne|jour|mois)|\/\s?(?:nacht|maand|nuit|night|mois|month|p\.p\.)|eenmalig|unique))*/gi;
+  var ORIG = []; // [node, oude tekst] of [el, attr, oude waarde] om terug te zetten zonder herladen
   var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, TITLE: 1 };
   function scrub(root) {
     if (!F.hidePrices || !root) return;
@@ -28,13 +29,15 @@
     list.forEach(function (t) {
       PR.lastIndex = 0;
       var v = t.nodeValue.replace(PR, L.ask).replace(new RegExp('(' + L.ask + ')(\\s*[·,/+]?\\s*' + L.ask + ')+', 'g'), '$1');
-      if (v !== t.nodeValue) t.nodeValue = v;
+      if (v !== t.nodeValue) { ORIG.push([t, t.nodeValue]); t.nodeValue = v; }
     });
     // attributen met een prijs (aria-label, title)
     (root.querySelectorAll ? root.querySelectorAll('[aria-label*="€"],[title*="€"]') : []).forEach(function (el) {
-      ['aria-label', 'title'].forEach(function (a) { var x = el.getAttribute(a); if (x && /€/.test(x)) { PR.lastIndex = 0; el.setAttribute(a, x.replace(PR, L.ask)); } });
+      ['aria-label', 'title'].forEach(function (a) { var x = el.getAttribute(a); if (x && /€/.test(x)) { PR.lastIndex = 0; ORIG.push([el, a, x]); el.setAttribute(a, x.replace(PR, L.ask)); } });
     });
   }
+  function restore() { mo.disconnect(); ORIG.reverse().forEach(function (o) { if (o.length === 2) o[0].nodeValue = o[1]; else o[0].setAttribute(o[1], o[2]); }); ORIG = []; }
+  function reveal() { document.documentElement.classList.remove('va-np-wait'); }
   var pend = false;
   var mo = new MutationObserver(function () { if (pend || !F.hidePrices) return; pend = true; requestAnimationFrame(function () { pend = false; mo.disconnect(); scrub(document.body); watch(); }); });
   function watch() { mo.observe(document.body, { childList: true, subtree: true, characterData: true }); }
@@ -71,7 +74,8 @@
   function apply() {
     document.documentElement.classList.toggle('va-np', !!F.hidePrices);
     document.documentElement.classList.toggle('va-lock', blocked());
-    if (F.hidePrices) { scrub(document.head); scrub(document.body); watch(); } else mo.disconnect();
+    if (F.hidePrices) { scrub(document.head); scrub(document.body); watch(); } else restore();
+    reveal();
   }
   var tok = null; try { tok = localStorage.getItem('va_g_t'); } catch (e) {}
   if (document.body) apply(); else document.addEventListener('DOMContentLoaded', apply);
@@ -79,10 +83,8 @@
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) {
       if (!j) return;
-      var was = F.hidePrices;
       F.hidePrices = !!j.hidePrices; F.lockBooking = !!j.lockBooking; F.canBook = j.canBook !== false;
       try { localStorage.setItem('va_flags', JSON.stringify(F)); } catch (e) {}
-      if (was && !F.hidePrices) { location.reload(); return; }
       apply();
     })
     .catch(function () {});

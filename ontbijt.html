@@ -129,6 +129,7 @@ textarea:focus{border-color:var(--gold)}
 footer{text-align:center;color:#6d6153;font-size:11.5px;margin-top:40px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<script>try{if(JSON.parse(localStorage.getItem("va_flags")||"{}").hidePrices){document.documentElement.classList.add("va-np-wait");setTimeout(function(){document.documentElement.classList.remove("va-np-wait")},2500)}}catch(e){}</script><style>.va-np-wait body{visibility:hidden}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -318,6 +319,6 @@ fetch('/api/ops?a=menus').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.menus)r
     if(!o.active){st.qty[m.id]=0;c.classList.add('soldout');c.querySelector('.tag').textContent='Vandaag niet beschikbaar'}})});
   (j.extras||[]).forEach(x=>{const i=SUGID.indexOf(x.id);if(i<0)return;SUG[i][3]=x.price;const b=document.querySelector(`.sx[data-s="${i}"]`);if(b&&!x.active){b.disabled=true;b.classList.add('soldout');st.sug.delete(i)}});update()}).catch(()=>{});
 </script>
-<script src="/css/flags.js" defer></script>
+<script src="/css/flags.js?v=20261208b" defer></script>
 </body>
 </html>

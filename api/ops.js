@@ -454,7 +454,7 @@ module.exports = async (req, res) => {
       return send(res, 200, { events: data.events }, { 'cache-control': 's-maxage=30, stale-while-revalidate=120' });
     }
     if (a === 'site-flags') {
-      const { data: C } = await loadC('config', 15e3);
+      const { data: C } = await loadC('config', 3e3);
       const f = siteOf(C); let canBook = !f.lockBooking; delete f.allow;
       const gu = verify((req.headers.authorization || '').replace(/^Bearer /, ''));
       if (!canBook && gu && gu.role === 'guest') { const { data: G } = await load('guests'); canBook = canBookOf(C, G.guests.find(x => x.id === gu.gid)); }
