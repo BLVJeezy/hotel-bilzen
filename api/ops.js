@@ -64,7 +64,8 @@ const PLANS = {
 };
 // Website-schakelaars (Operations Center → Website): prijzen verbergen en reserveren vergrendelen.
 // Wie toch mag reserveren als het vergrendeld is: lijst in het Operations Center (config.site.allow).
-const siteOf = C => ({ hidePrices: !!(C.site && C.site.hidePrices), lockBooking: !!(C.site && C.site.lockBooking), allow: ((C.site && C.site.allow) || []).map(x => String(x).toLowerCase()) });
+const NOTICE_DEF = 'Opening mei/juni 2027';
+const siteOf = C => ({ hidePrices: !!(C.site && C.site.hidePrices), lockBooking: !!(C.site && C.site.lockBooking), notice: { on: !(C.site && C.site.notice && C.site.notice.on === false), text: (C.site && C.site.notice && C.site.notice.text) || NOTICE_DEF }, allow: ((C.site && C.site.allow) || []).map(x => String(x).toLowerCase()) });
 const canBookOf = (C, g) => !siteOf(C).lockBooking || !!(g && siteOf(C).allow.includes(String(g.email || '').toLowerCase()));
 // Vacatures: cv (pdf/doc/docx) en foto (jpg/png/webp) verplicht; bestanden privé in Blob onder ops/jobs/<id>/.
 const JOB_FILES = { cv: { 'application/pdf': 'pdf', 'application/msword': 'doc', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx' }, photo: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } };
@@ -1514,9 +1515,9 @@ module.exports = async (req, res) => {
     if (a === 'site-set') {
       if (!can(u, 'prices')) return send(res, 403, { error: 'Geen toegang' });
       let f;
-      await mutate('config', C => { C.site = siteOf(C); if (b.hidePrices !== undefined) C.site.hidePrices = !!b.hidePrices; if (b.lockBooking !== undefined) C.site.lockBooking = !!b.lockBooking; if (Array.isArray(b.allow)) C.site.allow = b.allow.map(x => clean(x, 120).toLowerCase()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)).slice(0, 10); f = C.site; });
+      await mutate('config', C => { C.site = siteOf(C); if (b.hidePrices !== undefined) C.site.hidePrices = !!b.hidePrices; if (b.lockBooking !== undefined) C.site.lockBooking = !!b.lockBooking; if (b.noticeOn !== undefined) C.site.notice.on = !!b.noticeOn; if (b.noticeText !== undefined) C.site.notice.text = clean(b.noticeText, 80) || NOTICE_DEF; if (Array.isArray(b.allow)) C.site.allow = b.allow.map(x => clean(x, 120).toLowerCase()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)).slice(0, 10); f = C.site; });
       delete CACHE.config;
-      await addLog(u, `Website: prijzen ${f.hidePrices ? 'verborgen' : 'zichtbaar'} · reserveren ${f.lockBooking ? 'vergrendeld' : 'open'}`);
+      await addLog(u, `Website: prijzen ${f.hidePrices ? 'verborgen' : 'zichtbaar'} · reserveren ${f.lockBooking ? 'vergrendeld' : 'open'} · openingsmelding ${f.notice.on ? 'aan (' + f.notice.text + ')' : 'uit'}`);
       return send(res, 200, { ok: true, site: f });
     }
     if (a === 'prices-save') {
