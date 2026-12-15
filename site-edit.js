@@ -352,3 +352,22 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* Bezoekcijfers: Vercel Web Analytics (cookieloos), alleen na "Akkoord" (va_ck = all), zoals beloofd op /cookies.
+   Niet in het beheer, niet in een iframe, niet lokaal of op *.vercel.app. */
+(function () {
+  'use strict';
+  if (window.parent !== window || /[?&]edit=1(&|$)/.test(location.search)) return;
+  if (!/(^|\.)villa-amano\.be$/.test(location.hostname)) return;
+  function ok() { try { return localStorage.getItem('va_ck') === 'all'; } catch (e) { return false; } }
+  function load() {
+    if (!ok() || document.querySelector('script[src*="/_vercel/insights/"]')) return;
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.va('beforeSend', function (ev) { return ok() ? ev : null; }); /* toestemming ingetrokken = meteen stoppen */
+    var s = document.createElement('script');
+    s.defer = true; s.src = '/_vercel/insights/script.js';
+    document.head.appendChild(s);
+  }
+  load();
+  document.addEventListener('click', function () { setTimeout(load, 50); }); /* net op "Akkoord" geklikt */
+})();
