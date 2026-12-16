@@ -49,6 +49,16 @@ form.apply{display:grid;gap:16px;margin-top:24px;max-width:640px}
 .hp{position:absolute;left:-9999px}
 .done{border:1px solid #e6b866;border-radius:20px;padding:26px 22px;max-width:640px}
 .done h3{margin:0 0 8px;font:300 30px/1.15 'Cormorant Garamond',Georgia,serif}
+.job{display:grid;gap:22px}.job .ph{display:block;border-radius:16px;overflow:hidden;border:1px solid #e6b86633;background:#14100d;cursor:zoom-in;padding:0;width:100%;max-width:420px;justify-self:center}.job .ph img{display:block;width:100%;height:auto}
+@media(min-width:820px){.job.has-ph{grid-template-columns:minmax(0,340px) 1fr;align-items:start}.job .ph{max-width:none}.job.has-ph .cols{grid-template-columns:1fr}}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}@media(min-width:640px){.pick{grid-template-columns:repeat(3,1fr)}}
+.pick button{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;border:1px solid #ffffff2e;background:#ffffff0a;overflow:hidden;display:flex;flex-direction:column;color:#efe6d6;font:400 14.5px/1.3 'Jost',system-ui,sans-serif}
+.pick button span{padding:10px 12px 12px;overflow-wrap:anywhere}.pick button .im{aspect-ratio:4/5;background:#2a211b center top/cover no-repeat;display:grid;place-items:center;font-size:26px}
+.pick button[aria-pressed=true]{border-color:#e6b866;box-shadow:0 0 0 2px #e6b866 inset;background:#e6b86614}.pick button:focus-visible{outline:2px solid #e6b866;outline-offset:2px}
+#jobQ{display:grid;gap:16px}#jobQ:empty{display:none}#jobQ .qh{margin:6px 0 -4px;font:500 11px 'Jost',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.opts label{display:inline-flex!important;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #ffffff2e;color:#efe6d6!important;font-size:15px!important;cursor:pointer;letter-spacing:0!important}
+.opts input{position:absolute;opacity:0;pointer-events:none}.opts label:has(input:checked){border-color:#e6b866;background:#e6b866;color:#14100d!important}.opts label:has(input:focus-visible){outline:2px solid #e6b866;outline-offset:2px}
+#jlb{position:fixed;inset:0;z-index:80;background:#0b0907f2;display:grid;place-items:center;padding:18px;cursor:zoom-out}#jlb img{max-width:100%;max-height:100%;border-radius:12px}
 section[id]{scroll-margin-top:110px}
 section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{padding-top:180px}}.vtop h1{margin:12px 0 8px}.vtop .jobs{margin-top:18px}
 </style>
@@ -83,9 +93,10 @@ section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{paddi
 
 <section class="s alt" id="solliciteer"><div class="wrap n">
   <span class="caps">Solliciteren</span><h2>Solliciteer online</h2>
-  <p>Vul het formulier in en voeg je cv en een recente foto van jezelf toe. Velden met <span class="req">*</span> zijn verplicht.</p>
+  <p>Kies je functie, beantwoord de korte vragen en voeg je cv en een recente foto van jezelf toe. Velden met <span class="req">*</span> zijn verplicht.</p>
   <form class="apply" id="apply" novalidate>
-    <label>Vacature <span class="req">*</span><select name="jobId" id="jobSel" required><option value="open">Open sollicitatie</option></select></label>
+    <div><label for="jobSel">Voor welke functie solliciteer je? <span class="req">*</span></label><div class="pick" id="pick"></div><select name="jobId" id="jobSel" required hidden><option value="open">Open sollicitatie</option></select></div>
+    <div id="jobQ"></div>
     <div class="two">
       <label>Naam <span class="req">*</span><input type="text" name="name" autocomplete="name" required></label>
       <label>E-mailadres <span class="req">*</span><input type="email" name="email" autocomplete="email" required></label>
@@ -106,11 +117,24 @@ section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{paddi
  const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const list=(t,a)=>a&&a.length?'<div><h4>'+t+'</h4><ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'';
  fetch('/api/ops?a=jobs').then(r=>r.json()).then(j=>{const J=j.jobs||[];
-  $('#jobs').innerHTML=J.length?J.map(v=>'<article class="job" id="job-'+esc(v.id)+'"><h3>'+esc(v.title)+'</h3><div class="chips">'+[v.kind,v.hours,v.start].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+(v.intro?'<p>'+esc(v.intro)+'</p>':'')+'<div class="cols">'+list('Wat je doet',v.tasks)+list('Wie je bent',v.profile)+list('Wat we bieden',v.offer)+'</div><a class="btn gold" href="#solliciteer" data-job="'+esc(v.id)+'">Solliciteer <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></article>').join(''):'<p class="empty">Momenteel geen openstaande vacatures. <a href="#solliciteer" style="color:var(--gold2)">Stuur een open sollicitatie</a>.</p>';
+  $('#jobs').innerHTML=J.length?J.map(v=>'<article class="job'+(v.image?' has-ph':'')+'" id="job-'+esc(v.id)+'">'+(v.image?'<button type="button" class="ph" data-zoom="'+esc(v.image)+'" aria-label="Affiche '+esc(v.title)+' vergroten"><img src="'+esc(v.image)+'" alt="Vacature '+esc(v.title)+' bij Villa Amano" loading="lazy"></button>':'')+'<div><h3>'+esc(v.title)+'</h3><div class="chips">'+[v.kind,v.hours,v.start].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+(v.intro?'<p>'+esc(v.intro)+'</p>':'')+'<div class="cols">'+list('Wat je doet',v.tasks)+list('Wie je bent',v.profile)+list('Wat we bieden',v.offer)+'</div><a class="btn gold" href="#solliciteer" data-job="'+esc(v.id)+'">Solliciteer als '+esc(v.title.toLowerCase())+' <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></div></article>').join(''):'<p class="empty">Momenteel geen openstaande vacatures. <a href="#solliciteer" style="color:var(--gold2)">Stuur een open sollicitatie</a>.</p>';
   J.forEach(v=>{const o=document.createElement('option');o.value=v.id;o.textContent=v.title;$('#jobSel').insertBefore(o,$('#jobSel').lastChild)});
-  if(J.length===1)$('#jobSel').value=J[0].id;
+  JOBS=J;$('#pick').innerHTML=J.map(v=>'<button type="button" data-pick="'+esc(v.id)+'" aria-pressed="false"><div class="im"'+(v.image?' style="background-image:url('+esc(v.image)+')"':'')+'>'+(v.image?'':'✦')+'</div><span>'+esc(v.title)+'</span></button>').join('')+'<button type="button" data-pick="open" aria-pressed="false"><div class="im">✉</div><span>Open sollicitatie</span></button>';
+  const h=(location.hash.match(/^#job-(.+)$/)||[])[1];choose(h&&J.some(v=>v.id===h)?h:J.length===1?J[0].id:null);
  }).catch(()=>{$('#jobs').innerHTML='<p class="empty">Vacatures laden lukt nu niet. Een open sollicitatie kan altijd.</p>'});
- document.addEventListener('click',e=>{const b=e.target.closest('[data-job]');if(b)$('#jobSel').value=b.dataset.job});
+ let JOBS=[];
+ const parseQ=l=>{const p=String(l).split('|'),t=p[0].trim(),opt=/\(optioneel\)\s*$/i.test(t);return{text:t.replace(/\s*\(optioneel\)\s*$/i,''),opts:(p[1]||'').split(';').map(x=>x.trim()).filter(Boolean),optional:opt}};
+ function choose(id){const sel=$('#jobSel');sel.value=id||'';if(id&&sel.value!==id)sel.value='';const cur=sel.value;
+  document.querySelectorAll('#pick [data-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===cur?'true':'false'));
+  const job=JOBS.find(v=>v.id===cur),Q=(job&&job.questions||[]).map(parseQ);
+  $('#jobQ').innerHTML=Q.length?'<p class="qh">Vragen voor '+esc(job.title)+'</p>'+Q.map((q,i)=>{const r=q.optional?'':' <span class="req">*</span>';
+   return q.opts.length?'<div class="q" data-q="'+i+'" role="group" aria-label="'+esc(q.text)+'"><label>'+esc(q.text)+r+'</label><div class="opts">'+q.opts.map(o=>'<label><input type="radio" name="q'+i+'" value="'+esc(o)+'">'+esc(o)+'</label>').join('')+'</div></div>'
+    :'<label class="q" data-q="'+i+'">'+esc(q.text)+r+'<input type="text" name="q'+i+'" maxlength="600"></label>'}).join(''):'';}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-job]');if(b)choose(b.dataset.job);
+  const p=e.target.closest('[data-pick]');if(p)choose(p.dataset.pick);
+  const z=e.target.closest('[data-zoom]');if(z){const d=document.createElement('div');d.id='jlb';d.innerHTML='<img src="'+z.dataset.zoom+'" alt="">';d.onclick=()=>d.remove();document.body.appendChild(d)}
+ });
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=$('#jlb');if(d)d.remove()}});
  const asData=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
  let CV=null,PH=null;
  $('#cv').onchange=async e=>{const f=e.target.files[0];CV=null;$('#cvDrop').classList.remove('ok');if(!f)return;
@@ -126,13 +150,17 @@ section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{paddi
   catch(err){$('#phInfo').textContent='Deze foto kunnen we niet openen. Probeer een jpg.'}};
  $('#apply').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,m=$('#msg'),b=$('#send');m.classList.add('bad');
   const v=n=>(f.elements[n].value||'').trim();
+  if(!v('jobId'))return m.textContent='Kies eerst een functie';
+  const job=JOBS.find(x=>x.id===v('jobId')),answers=[];
+  for(const [i,l] of ((job&&job.questions)||[]).entries()){const q=parseQ(l),el=f.elements['q'+i];const val=(q.opts.length?((f.querySelector('input[name="q'+i+'"]:checked')||{}).value||''):(el.value||'')).trim();
+   if(!val&&!q.optional){const box=f.querySelector('[data-q="'+i+'"]');if(box)box.scrollIntoView({block:'center',behavior:'smooth'});return m.textContent='Beantwoord nog: '+q.text}answers[i]=val}
   if(!v('name'))return m.textContent='Vul je naam in';
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email')))return m.textContent='Vul een geldig e-mailadres in';
   if(!CV)return m.textContent='Voeg je cv toe (pdf of Word)';
   if(!PH)return m.textContent='Voeg een foto van jezelf toe';
   if(!f.elements.consent.checked)return m.textContent='Vink de toestemming aan';
   m.classList.remove('bad');m.textContent='Bezig met versturen…';b.disabled=true;
-  try{const r=await fetch('/api/ops?a=job-apply',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jobId:v('jobId'),name:v('name'),email:v('email'),phone:v('phone'),motivation:v('motivation'),website:v('website'),consent:true,cv:CV,photo:PH})});
+  try{const r=await fetch('/api/ops?a=job-apply',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jobId:v('jobId'),name:v('name'),email:v('email'),phone:v('phone'),motivation:v('motivation'),answers,website:v('website'),consent:true,cv:CV,photo:PH})});
    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||(r.status===413?'Je bestanden zijn samen te groot. Kies een kleiner cv.':'Versturen lukt nu niet'));
    f.outerHTML='<div class="done"><h3>Bedankt, we hebben je sollicitatie</h3><p>Je krijgt zo een bevestiging per e-mail. We laten je zo snel mogelijk iets weten.</p></div>'}
   catch(err){m.classList.add('bad');m.textContent=err.message;b.disabled=false}});
@@ -151,6 +179,6 @@ section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{paddi
   <p class="fineprint">Kamer- en gebouwbeelden zijn digitale impressies: ze geven een idee, het uiteindelijke resultaat zal er anders uitzien.</p>
 </div></footer>
 <script src="/css/site.js?v=20261206" defer></script>
-<script src="/css/flags.js?v=20261214a" defer></script>
+<script src="/css/flags.js?v=20261216a" defer></script>
 </body>
 </html>

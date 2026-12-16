@@ -87,7 +87,28 @@ function decodeFile(f, kind) {
   if (!okMagic.test(magic)) return { error: 'Dit bestand lijkt beschadigd of heeft een verkeerd type' };
   return { buf, ext, type: f.type, name: clean(f.name, 120) || (kind + '.' + ext) };
 }
-const jobPublic = j => ({ id: j.id, title: j.title, kind: j.kind || '', hours: j.hours || '', start: j.start || '', intro: j.intro || '', tasks: j.tasks || [], profile: j.profile || [], offer: j.offer || [] });
+const jobPublic = j => ({ id: j.id, title: j.title, kind: j.kind || '', hours: j.hours || '', start: j.start || '', intro: j.intro || '', tasks: j.tasks || [], profile: j.profile || [], offer: j.offer || [], image: j.image || '', questions: j.questions || [] });
+// Vragen per vacature: "Vraag" (vrij antwoord) of "Vraag | keuze 1; keuze 2" (keuzelijst). "(optioneel)" achteraan = niet verplicht.
+const jobQ = line => { const [q, o] = String(line).split('|'); const opts = (o || '').split(';').map(x => x.trim()).filter(Boolean); const text = q.trim(); return { text, opts, optional: /\(optioneel\)\s*$/i.test(text) }; };
+const JOB_SEED = 1;
+const JOB_SEEDS = [
+  { id: 'v-hotelmedewerker', title: 'Hotelmedewerker', kind: 'Gastvrijheid · receptie · ontbijt', hours: '', start: 'Opening mei 2027', image: '/img/vacatures/hotelmedewerker.jpg',
+    intro: 'Word het warme aanspreekpunt voor onze gasten tijdens hun verblijf.',
+    tasks: ['Gasten ontvangen en professioneel begeleiden', 'Ondersteunen bij receptie, ontbijt en kamers'], profile: ['Flexibel, verzorgd en servicegericht', 'Nederlands vereist', 'Kennis van Frans en Engels is vereist'], offer: [],
+    questions: ['Hoe goed spreek je Nederlands? | Moedertaal; Vlot; Basis', 'Hoe goed spreek je Frans? | Vlot; Goed; Basis; Niet', 'Hoe goed spreek je Engels? | Vlot; Goed; Basis; Niet', 'Heb je ervaring aan een receptie of in de horeca? | Ja, meer dan 2 jaar; Ja, minder dan 2 jaar; Nee', 'Waar deed je die ervaring op, en wat deed je daar precies? (optioneel)', 'Kan je vroege diensten doen voor het ontbijt (start rond 07:00)? | Ja; Soms; Nee', 'Kan je werken in het weekend en op feestdagen? | Ja; Soms; Nee', 'Hoeveel uren per week wil je werken?', 'Vanaf wanneer ben je beschikbaar?'] },
+  { id: 'v-housekeeping', title: 'Housekeeping medewerker', kind: 'Vaste medewerker & flexi-job', hours: '', start: 'Start begin mei 2027', image: '/img/vacatures/housekeeping.jpg',
+    intro: 'Maak mee het verschil in de kleinste details van onze boutique-hotelbeleving.',
+    tasks: ['Kamers en wellness zorgvuldig voorbereiden'], profile: ['Netjes, discreet en betrouwbaar', 'Flexibel inzetbaar, ook in weekends'], offer: [],
+    questions: ['Waarvoor stel je je kandidaat? | Vaste medewerker; Flexi-job; Beide mogelijk', 'Heb je ervaring met housekeeping in een hotel, B&B of wellness? | Ja, meer dan 2 jaar; Ja, minder dan 2 jaar; Nee', 'Waar deed je die ervaring op? (optioneel)', 'Kan je werken in het weekend en op feestdagen? | Ja; Soms; Nee', 'Hoeveel uren per week wil je werken?', 'Heb je eigen vervoer naar Bilzen-Hoeselt? | Ja; Nee', 'Vanaf wanneer ben je beschikbaar?'] },
+  { id: 'v-schoonmaak', title: 'Schoonmaakmedewerker', kind: 'Boutique hotel · wellness · kamers', hours: '', start: 'Opening mei 2027', image: '/img/vacatures/schoonmaak.jpg',
+    intro: 'Zorg mee voor rust, netheid en kwaliteit in elk detail van Villa Amano.',
+    tasks: ['Kamers en gemeenschappelijke ruimtes reinigen'], profile: ['Oog voor detail en hoge hygiënestandaard', 'Betrouwbaar, zelfstandig en zorgvuldig'], offer: [],
+    questions: ['Heb je ervaring als schoonmaker of schoonmaakster? | Ja, meer dan 2 jaar; Ja, minder dan 2 jaar; Nee', 'Waar heb je al schoongemaakt (hotel, kantoor, bij mensen thuis, zorg...)? (optioneel)', 'Kan je zelfstandig werken met een checklist per ruimte? | Ja; Met wat begeleiding', 'Welke dagen en dagdelen kan je werken?', 'Hoeveel uren per week wil je werken?', 'Heb je eigen vervoer naar Bilzen-Hoeselt? | Ja; Nee', 'Vanaf wanneer ben je beschikbaar?'] },
+  { id: 'v-keramiekdocent', title: 'Keramiekdocent(e)', kind: 'Flexi-job of op zelfstandige basis', hours: '', start: 'Kan meteen beginnen', image: '/img/vacatures/keramiekdocent.jpg',
+    intro: 'Deel je passie en vakkennis tijdens inspirerende keramiekworkshops voor verschillende doelgroepen.',
+    tasks: ['Keramiekworkshops geven aan verschillende doelgroepen'], profile: ['Ervaring met keramiektechnieken', 'Duidelijk en enthousiast lesgeven', 'Creatief, geduldig en sociaal'], offer: [],
+    questions: ['Hoe wil je samenwerken? | Flexi-job; Op zelfstandige basis; Nog te bespreken', 'Welke keramiektechnieken beheers je (draaien, handopbouw, glazuren, raku...)?', 'Heb je ervaring met lesgeven of workshops? | Ja, meer dan 2 jaar; Ja, minder dan 2 jaar; Nee', 'Aan welke groepen gaf je al les (volwassenen, kinderen, teambuildings...)? (optioneel)', 'Kan je werken op avonden en in het weekend? Het atelier is open tot 22:00. | Ja; Soms; Nee', 'Hoeveel workshops per week zie je zitten?', 'Link naar je portfolio, website of Instagram (optioneel)'] }
+];
 const EXTRA_PRICES = { ontbijt: 25, well: 35, bike: 45, late: 45 };
 function quote(cfg, r) {
   if (r.kind === 'room') {
@@ -464,7 +485,11 @@ module.exports = async (req, res) => {
       return send(res, 200, { ...f, canBook }, { 'cache-control': 'no-store' });
     }
     if (a === 'jobs') {
-      const { data: J } = await loadC('jobs', 30e3);
+      let { data: J } = await loadC('jobs', 30e3);
+      if ((J.seed || 0) < JOB_SEED) { // eenmalig: de vier vacatures van de affiches klaarzetten (daarna vrij aan te passen in ops)
+        await mutate('jobs', d => { d.jobs = d.jobs || []; d.apps = d.apps || []; if ((d.seed || 0) < JOB_SEED) { JOB_SEEDS.forEach(x => { if (!d.jobs.some(j => j.id === x.id || String(j.title).toLowerCase() === x.title.toLowerCase())) d.jobs.push({ ...x, created: Date.now(), active: true }); }); d.seed = JOB_SEED; } });
+        delete CACHE.jobs; J = (await load('jobs')).data;
+      }
       return send(res, 200, { jobs: (J.jobs || []).filter(j => j.active !== false).map(jobPublic) });
     }
     if (a === 'job-apply' && req.method === 'POST') {
@@ -478,9 +503,11 @@ module.exports = async (req, res) => {
       if (!name) return send(res, 400, { error: 'Vul je naam in' });
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res, 400, { error: 'Vul een geldig e-mailadres in' });
       if (!b.consent) return send(res, 400, { error: 'Geef toestemming om je gegevens te verwerken' });
+      const answers = [];
+      for (const [i, line] of (job.questions || []).entries()) { const q = jobQ(line), a2 = clean((b.answers || [])[i], 600); if (!a2 && !q.optional) return send(res, 400, { error: 'Beantwoord nog: ' + q.text }); if (a2 && q.opts.length && !q.opts.includes(a2)) return send(res, 400, { error: 'Kies een antwoord bij: ' + q.text }); if (a2) answers.push({ q: q.text.replace(/\s*\(optioneel\)\s*$/i, ''), a: a2 }); }
       const cv = decodeFile(b.cv, 'cv'); if (cv.error) return send(res, 400, { error: cv.error });
       const ph = decodeFile(b.photo, 'photo'); if (ph.error) return send(res, 400, { error: ph.error });
-      const app = { id: 'S' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(2).toString('hex'), jobId: job.id, jobTitle: job.title, name, email, phone, motivation, created: Date.now(), status: 'nieuw', cvName: cv.name, cvPath: '', photoPath: '' };
+      const app = { id: 'S' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(2).toString('hex'), jobId: job.id, jobTitle: job.title, name, email, phone, motivation, answers, created: Date.now(), status: 'nieuw', cvName: cv.name, cvPath: '', photoPath: '' };
       app.cvPath = `jobs/${app.id}/cv.${cv.ext}`; app.photoPath = `jobs/${app.id}/foto.${ph.ext}`;
       try { await putFile(app.cvPath, cv.buf, cv.type); await putFile(app.photoPath, ph.buf, ph.type); }
       catch (e) { console.error('job files', e && e.message); return send(res, 502, { error: 'Uploaden lukt nu niet. Probeer het zo opnieuw of mail naar info@villa-amano.be.' }); }
@@ -1499,7 +1526,7 @@ module.exports = async (req, res) => {
         if (a === 'job-save') {
           const title = clean(b.title, 80); if (!title) { err = 'Geef de vacature een titel'; return; }
           let j = J.jobs.find(x => x.id === b.id); if (!j) { j = { id: 'v' + id(), created: Date.now() }; J.jobs.push(j); }
-          Object.assign(j, { title, kind: clean(b.kind, 60), hours: clean(b.hours, 60), start: clean(b.start, 60), intro: clean(b.intro, 1200), tasks: lines(b.tasks), profile: lines(b.profile), offer: lines(b.offer), active: b.active !== false });
+          Object.assign(j, { title, kind: clean(b.kind, 60), hours: clean(b.hours, 60), start: clean(b.start, 60), intro: clean(b.intro, 1200), tasks: lines(b.tasks), profile: lines(b.profile), offer: lines(b.offer), questions: lines(b.questions), active: b.active !== false });
           msg = 'Vacature opgeslagen: ' + title;
         }
         if (a === 'job-del') { const j = J.jobs.find(x => x.id === b.id); if (!j) { err = 'Niet gevonden'; return; } J.jobs = J.jobs.filter(x => x !== j); msg = 'Vacature verwijderd: ' + j.title; }

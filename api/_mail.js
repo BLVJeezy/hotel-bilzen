@@ -105,7 +105,7 @@ module.exports = {
   },
   jobStaff(a) {
     if (!staff().length) return Promise.resolve({ skipped: true });
-    const rows = [['Vacature', a.jobTitle], ['Naam', a.name], ['E-mail', a.email], ['Telefoon', a.phone || '—'], ['Cv', a.cvName], ['Nummer', a.id]];
+    const rows = [['Vacature', a.jobTitle], ['Naam', a.name], ['E-mail', a.email], ['Telefoon', a.phone || '—'], ...(a.answers || []).map(x => [x.q, x.a]), ['Cv', a.cvName], ['Nummer', a.id]];
     return send(staff(), `Sollicitatie ${a.jobTitle} · ${a.name}`, layout('Nieuwe sollicitatie', esc(a.motivation || '').slice(0, 600), rows, ['Open ops', SITE + '/va-team-7q4k/#jobs']), text('Nieuwe sollicitatie', rows), [{ name: 'type', value: 'staff' }]);
   },
   jobThanks(a) {

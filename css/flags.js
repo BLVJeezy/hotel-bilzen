@@ -54,7 +54,7 @@
     var b = document.createElement('b'); b.textContent = txt; el.appendChild(b);
     var host = document.querySelector('.hero .hero-in') || document.querySelector('.phero .wrap');
     if (host) { var before = host.querySelector('h1'); var cap = host.querySelector('.caps'); if (cap && cap.parentNode === host) before = cap; host.insertBefore(el, before && before.parentNode === host ? before : host.firstChild); }
-    else { var m = document.querySelector('main'); if (!m) return; el.className = 'bar'; m.insertBefore(el, m.firstChild); }
+    else { var h1 = document.querySelector('main h1'); if (h1) { h1.parentNode.insertBefore(el, h1); return; } var m = document.querySelector('main'); if (!m) return; el.className = 'bar'; m.insertBefore(el, m.firstChild); }
   }
 
   // ---------- prijzen ----------
