@@ -90,16 +90,12 @@ function decodeFile(f, kind) {
 const jobPublic = j => ({ id: j.id, title: j.title, kind: j.kind || '', hours: j.hours || '', start: j.start || '', intro: j.intro || '', tasks: j.tasks || [], profile: j.profile || [], offer: j.offer || [], image: j.image || '', questions: j.questions || [] });
 // Vragen per vacature: "Vraag" (vrij antwoord) of "Vraag | keuze 1; keuze 2" (keuzelijst). "(optioneel)" achteraan = niet verplicht.
 const jobQ = line => { const [q, o] = String(line).split('|'); const opts = (o || '').split(';').map(x => x.trim()).filter(Boolean); const text = q.trim(); return { text, opts, optional: /\(optioneel\)\s*$/i.test(text) }; };
-const JOB_SEED = 1;
+const JOB_SEED = 2;
 const JOB_SEEDS = [
   { id: 'v-hotelmedewerker', title: 'Hotelmedewerker', kind: 'Gastvrijheid · receptie · ontbijt', hours: '', start: 'Opening mei 2027', image: '/img/vacatures/hotelmedewerker.jpg',
     intro: 'Word het warme aanspreekpunt voor onze gasten tijdens hun verblijf.',
     tasks: ['Gasten ontvangen en professioneel begeleiden', 'Ondersteunen bij receptie, ontbijt en kamers'], profile: ['Flexibel, verzorgd en servicegericht', 'Nederlands vereist', 'Kennis van Frans en Engels is vereist'], offer: [],
     questions: ['Hoe goed spreek je Nederlands? | Moedertaal; Vlot; Basis', 'Hoe goed spreek je Frans? | Vlot; Goed; Basis; Niet', 'Hoe goed spreek je Engels? | Vlot; Goed; Basis; Niet', 'Heb je ervaring aan een receptie of in de horeca? | Ja, meer dan 2 jaar; Ja, minder dan 2 jaar; Nee', 'Waar deed je die ervaring op, en wat deed je daar precies? (optioneel)', 'Kan je vroege diensten doen voor het ontbijt (start rond 07:00)? | Ja; Soms; Nee', 'Kan je werken in het weekend en op feestdagen? | Ja; Soms; Nee', 'Hoeveel uren per week wil je werken?', 'Vanaf wanneer ben je beschikbaar?'] },
-  { id: 'v-housekeeping', title: 'Housekeeping medewerker', kind: 'Vaste medewerker & flexi-job', hours: '', start: 'Start begin mei 2027', image: '/img/vacatures/housekeeping.jpg',
-    intro: 'Maak mee het verschil in de kleinste details van onze boutique-hotelbeleving.',
-    tasks: ['Kamers en wellness zorgvuldig voorbereiden'], profile: ['Netjes, discreet en betrouwbaar', 'Flexibel inzetbaar, ook in weekends'], offer: [],
-    questions: ['Waarvoor stel je je kandidaat? | Vaste medewerker; Flexi-job; Beide mogelijk', 'Heb je ervaring met housekeeping in een hotel, B&B of wellness? | Ja, meer dan 2 jaar; Ja, minder dan 2 jaar; Nee', 'Waar deed je die ervaring op? (optioneel)', 'Kan je werken in het weekend en op feestdagen? | Ja; Soms; Nee', 'Hoeveel uren per week wil je werken?', 'Heb je eigen vervoer naar Bilzen-Hoeselt? | Ja; Nee', 'Vanaf wanneer ben je beschikbaar?'] },
   { id: 'v-schoonmaak', title: 'Schoonmaakmedewerker', kind: 'Boutique hotel · wellness · kamers', hours: '', start: 'Opening mei 2027', image: '/img/vacatures/schoonmaak.jpg',
     intro: 'Zorg mee voor rust, netheid en kwaliteit in elk detail van Villa Amano.',
     tasks: ['Kamers en gemeenschappelijke ruimtes reinigen'], profile: ['Oog voor detail en hoge hygiënestandaard', 'Betrouwbaar, zelfstandig en zorgvuldig'], offer: [],
@@ -487,7 +483,7 @@ module.exports = async (req, res) => {
     if (a === 'jobs') {
       let { data: J } = await loadC('jobs', 30e3);
       if ((J.seed || 0) < JOB_SEED) { // eenmalig: de vier vacatures van de affiches klaarzetten (daarna vrij aan te passen in ops)
-        await mutate('jobs', d => { d.jobs = d.jobs || []; d.apps = d.apps || []; if ((d.seed || 0) < JOB_SEED) { JOB_SEEDS.forEach(x => { if (!d.jobs.some(j => j.id === x.id || String(j.title).toLowerCase() === x.title.toLowerCase())) d.jobs.push({ ...x, created: Date.now(), active: true }); }); d.seed = JOB_SEED; } });
+        await mutate('jobs', d => { d.jobs = d.jobs || []; d.apps = d.apps || []; if ((d.seed || 0) < JOB_SEED) { d.jobs = d.jobs.filter(j => j.id !== 'v-housekeeping'); /* samengevoegd met schoonmaakmedewerker */ if ((d.seed || 0) < 1) JOB_SEEDS.forEach(x => { if (!d.jobs.some(j => j.id === x.id || String(j.title).toLowerCase() === x.title.toLowerCase())) d.jobs.push({ ...x, created: Date.now(), active: true }); }); d.seed = JOB_SEED; } });
         delete CACHE.jobs; J = (await load('jobs')).data;
       }
       return send(res, 200, { jobs: (J.jobs || []).filter(j => j.active !== false).map(jobPublic) });
