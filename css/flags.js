@@ -36,7 +36,7 @@
     if (!document.getElementById('vaOpenCss')) {
       var st = document.createElement('style'); st.id = 'vaOpenCss';
       st.textContent = '#vaBar{position:fixed;inset:0 0 auto;z-index:25;background:#e6b866;color:#14100d;text-align:center;padding:calc(7px + env(safe-area-inset-top)) 16px 8px;font:400 13px/1.35 Jost,system-ui,sans-serif;box-shadow:0 6px 24px #0006}#vaBar b{font:500 19px/1.2 "Cormorant Garamond",Georgia,serif;letter-spacing:.02em;margin-right:12px;white-space:nowrap}#vaBar span{opacity:.86}' +
-        'html.va-n body{padding-top:var(--vaN,44px)}html.va-n header{top:var(--vaN,44px)}html.va-n .hero .hero-in{padding-top:190px}' +
+        'html.va-n body{padding-top:var(--vaN,44px)}html.va-n header{top:var(--vaN,44px)}html.va-n .hero .hero-in{padding-top:190px}html.va-n .hero{min-height:calc(100vh - var(--vaN,44px));min-height:calc(100svh - var(--vaN,44px))}' +
         '#vaOpen{margin:0 0 22px}#vaOpen b{display:inline-block;font:400 clamp(24px,3vw,38px)/1.1 "Cormorant Garamond",Georgia,serif;color:#14100d;background:#e6b866;padding:.28em .7em .34em;border-radius:999px;box-shadow:0 10px 40px #0007}#vaOpen.bar{margin:0;padding:calc(104px + env(safe-area-inset-top)) 22px 6px;text-align:center}' +
         '@media(max-width:700px){#vaBar b{display:block;margin:0 0 1px;font-size:18px}#vaBar{font-size:11.5px}#vaOpen{margin-bottom:16px}html.va-n .hero .hero-in{padding-top:150px}}';
       document.head.appendChild(st);

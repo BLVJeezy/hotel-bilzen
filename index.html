@@ -101,7 +101,7 @@ header.solid .hbar{padding:8px 40px 0}header.solid .ni>a{padding:6px 0 13px}head
 
 .drawer{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));background:radial-gradient(ellipse 90% 50% at 50% 0%,#2a2018,transparent 70%),#0e0b09;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s;overflow-y:auto}
 .drawer.open{opacity:1;visibility:visible;transition:opacity .4s}
-.dr-top{display:flex;justify-content:space-between;align-items:center;min-height:56px}
+.dr-top{display:flex;justify-content:space-between;align-items:center;min-height:56px}.dr-job{margin-left:auto;margin-right:18px;font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:#e8dccad9;padding:14px 0 4px;border-bottom:1px solid #e6b86659;line-height:1.9}
 .dr-top img{height:42px;width:auto}
 .dr-x{width:44px;height:44px;border-radius:50%;border:1px solid #e8d8b840;background:#ffffff08;display:grid;place-items:center;cursor:pointer}
 .dr-x svg{width:18px;height:18px;stroke:var(--text);stroke-width:1.4;fill:none}
@@ -133,6 +133,8 @@ header.solid .hbar{padding:8px 40px 0}header.solid .ni>a{padding:6px 0 13px}head
 @media(max-width:1000px){.hero h1>.hero-k{display:flex;margin-bottom:14px;text-shadow:none;letter-spacing:.2em;white-space:nowrap}}
 .hero p{font-size:18px;max-width:520px;color:#dcd0bd;margin:0 0 38px}
 .hero .btns{display:flex;gap:16px;flex-wrap:wrap}
+.hero-job{display:inline-block;margin-top:22px;font-size:13.5px;letter-spacing:.03em;color:#e8dccacc}.hero-job b{font-weight:400;color:var(--gold2);border-bottom:1px solid #e6b86680;padding-bottom:2px}.hero-job:hover b{border-color:var(--gold2)}.hero-job span{color:var(--gold2);margin-left:4px}
+.jobs-top{font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:#e8dccad9;padding:6px 0 4px;border-bottom:1px solid #e6b86659;transition:.3s}.jobs-top:hover{color:var(--gold2);border-color:var(--gold2)}
 .dots{position:absolute;z-index:3;bottom:56px;right:40px;display:flex;gap:10px;align-items:center}
 .dots button{width:8px;height:8px;border-radius:50%;border:0;background:#ffffff55;cursor:pointer;padding:0;transition:.3s}
 .dots button.on{background:var(--beige);width:28px;border-radius:4px}
@@ -692,7 +694,8 @@ footer ul a:hover{color:var(--beige)}
 .rv.in{opacity:1;transform:none}
 
 @media(max-width:1000px){
-  .mainnav,.hbar .lang,.reserve-top{display:none}
+  .mainnav,.hbar .lang,.reserve-top,.jobs-top{display:none}
+  .hero-job{margin-top:14px;font-size:13px}
   .hbar{padding:14px 20px}
   .logo img{height:50px}header.solid .logo img{height:42px}
   .wrap{padding:0 22px}
@@ -788,6 +791,7 @@ footer ul a:hover{color:var(--beige)}
     </div>
     <a class="logo" href="#top" aria-label="Villa Amano"><img src="img/logo_a.png" alt="Villa Amano"></a>
     <div class="right">
+      <a class="jobs-top" href="/vacatures">Vacatures</a>
       <button type="button" class="reserve-top" onclick="openSheet('stay')">Reserveer <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
       <a href="/portaal/" aria-label="Mijn account"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></a>
     </div>
@@ -798,7 +802,7 @@ footer ul a:hover{color:var(--beige)}
 </header>
 
 <div class="drawer" id="drawer" aria-hidden="true">
-  <div class="dr-top"><img src="img/logo_a.png" alt="Villa Amano"><button class="dr-x" onclick="drawer(false)" aria-label="Sluiten"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="dr-top"><img src="img/logo_a.png" alt="Villa Amano"><a class="dr-job" href="/vacatures">Vacatures</a><button class="dr-x" onclick="drawer(false)" aria-label="Sluiten"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <nav class="dr-nav"><ul><li style="--i:0"><a href="#kamers" onclick="drawer(false)"><span class="dn">01</span><span class="dt"><b>Kamers</b><small>Vijf edelsteenkamers</small></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></li><li style="--i:1"><a href="#wellness" onclick="drawer(false)"><span class="dn">02</span><span class="dt"><b>Wellness</b><small>Alleen voor hotelgasten</small></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></li><li style="--i:2"><a href="#pottery" onclick="drawer(false)"><span class="dn">03</span><span class="dt"><b>Pottery House</b><small>Open tot 22:00</small></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></li><li style="--i:3"><a href="#ontbijt" onclick="drawer(false)"><span class="dn">04</span><span class="dt"><b>Ontbijt</b><small>07:30–10:30</small></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></li><li style="--i:4"><a href="/retreats"><span class="dn">05</span><span class="dt"><b>Retreats & Therapy</b><small>Rust en begeleiding</small></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></li><li style="--i:5"><a href="/shop"><span class="dn">06</span><span class="dt"><b>The Amano Shop</b><small>Keramiek & verzorging</small></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></li><li style="--i:6"><a href="/cadeaubon"><span class="dn">07</span><span class="dt"><b>Cadeaubon</b><small>Schenk een beleving</small></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></li><li style="--i:7"><a href="/omgeving"><span class="dn">08</span><span class="dt"><b>Omgeving &amp; praktisch</b><small>Alden Biesen, Tongeren, Maastricht · FAQ</small></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></li><li style="--i:8"><a href="/portaal/" onclick="drawer(false)"><span class="dn">09</span><span class="dt"><b>Mijn account</b><small>Je verblijf, bestellingen & abonnementen</small></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></li></ul></nav>
   <div class="dr-foot"><a class="bk-cta" href="#boeken" onclick="drawer(false)">Reserveer je verblijf <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a>
    <div class="dr-meta"><span class="dr-lang"><b>NL</b> <a href="/fr">FR</a> <a href="/en">EN</a></span><a href="mailto:info@villa-amano.be">info@villa-amano.be</a></div></div>
@@ -811,6 +815,7 @@ footer ul a:hover{color:var(--beige)}
     <h1 class="rv"><span class="caps hero-k"><span class="hide-m">Villa Amano · </span>Boutique hotel in Bilzen-Hoeselt</span>Een intiem verblijf,<br><i>helemaal op jouw ritme.</i></h1>
     <p class="rv">Vijf kamers met de sfeer van een eigen edelsteen, wellness en een keramiekatelier dat open is tot 22:00. Rest. Create. Be.</p>
     <div class="btns rv"><a class="btn solid" href="#boeken">Boek je verblijf <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><use href="#arrow"/></svg></a><a class="btn" href="#belevingen">Ontdek de ervaring</a></div>
+    <a class="hero-job rv" href="/vacatures">Wil je bij ons werken? <b>Bekijk de vacatures</b> <span aria-hidden="true">→</span></a>
   </div>
   <div class="scrollcue"></div>
 </section>
@@ -1516,6 +1521,6 @@ addEventListener('hashchange',route);reveal(home);route();
 <script>(function(){const m=document.getElementById('mp');let seen=false;AMB.sub(on=>{if(on&&!seen){seen=true;m.hidden=false}m.classList.toggle('off',!on);m.setAttribute('aria-label',on?'Pauzeer muziek':'Speel muziek')});m.onclick=()=>AMB.toggle()})();</script>
 <script src="/css/bfpick.js" defer></script>
 <script src="/css/bookpop.js" defer></script>
-<script src="/css/flags.js?v=20261216a" defer></script>
+<script src="/css/flags.js?v=20261217a" defer></script>
 </body>
 </html>
