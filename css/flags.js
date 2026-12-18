@@ -18,6 +18,7 @@
   var F = { hidePrices: false, lockBooking: false, canBook: true, notice: { on: true, text: NDEF } };
   try { var c = JSON.parse(localStorage.getItem('va_flags') || 'null'); if (c) F = c; } catch (e) {}
   if (!F.notice) F.notice = { on: true, text: NDEF };
+  if (F.hideAgenda === undefined) F.hideAgenda = true;
   window.VAFlags = F;
 
   // ---------- openingsmelding + digitale impressies ----------
@@ -55,6 +56,22 @@
     var host = document.querySelector('.hero .hero-in') || document.querySelector('.phero .wrap');
     if (host) { var before = host.querySelector('h1'); var cap = host.querySelector('.caps'); if (cap && cap.parentNode === host) before = cap; host.insertBefore(el, before && before.parentNode === host ? before : host.firstChild); }
     else { var h1 = document.querySelector('main h1'); if (h1) { h1.parentNode.insertBefore(el, h1); return; } var m = document.querySelector('main'); if (!m) return; el.className = 'bar'; m.insertBefore(el, m.firstChild); }
+  }
+
+  // ---------- agenda en data verbergen tot de opening ----------
+  var AT = { nl: ['Agenda volgt bij de opening', 'Onze workshops, brunches en retreatdagen kondigen we aan zodra de openingsdatum vastligt.', 'Terug naar de website'], fr: ['L\u2019agenda suivra \u00e0 l\u2019ouverture', 'Nous annoncerons nos ateliers et \u00e9v\u00e9nements d\u00e8s que la date d\u2019ouverture sera fix\u00e9e.', 'Retour au site'], en: ['Agenda follows at opening', 'We will announce our workshops and events as soon as the opening date is set.', 'Back to the website'] }[lang] || null;
+  AT = AT || ['Agenda volgt bij de opening', 'Onze workshops, brunches en retreatdagen kondigen we aan zodra de openingsdatum vastligt.', 'Terug naar de website'];
+  function agenda2() {
+    var root = document.documentElement, on = !!F.hideAgenda; root.classList.toggle('va-noag', on);
+    if (!document.getElementById('vaAgCss')) { var st = document.createElement('style'); st.id = 'vaAgCss';
+      st.textContent = 'html.va-noag #agenda,html.va-noag a[href="/agenda"],html.va-noag a[href="#agenda"],html.va-noag a[href^="/agenda/"],html.va-noag li:has(>a[href="/agenda"]),html.va-noag li:has(>a[href="#agenda"]),html.va-noag .ni:has(>a[href="/agenda"]),html.va-noag p:has(>a.link[href^="/agenda"]){display:none!important}#vaAgOff{min-height:70vh;display:grid;place-items:center;text-align:center;padding:200px 22px 90px}#vaAgOff h1{font:400 clamp(34px,5vw,58px)/1.1 "Cormorant Garamond",Georgia,serif;margin:0 0 16px}#vaAgOff p{max-width:520px;margin:0 auto 26px;color:#cfc3b0;font-size:17px;line-height:1.6}';
+      document.head.appendChild(st); }
+    if (!/^\/agenda(\/|$)/.test(location.pathname)) return;
+    var m = document.querySelector('main'), off = document.getElementById('vaAgOff'); if (!m) return;
+    if (on && !off) { [].forEach.call(m.children, function (c) { c.setAttribute('data-ag', '1'); c.style.display = 'none'; });
+      off = document.createElement('section'); off.id = 'vaAgOff'; off.innerHTML = '<div><h1></h1><p></p><a class="btn gold" href="/"></a></div>';
+      off.querySelector('h1').textContent = AT[0]; off.querySelector('p').textContent = AT[1]; off.querySelector('a').textContent = AT[2]; m.appendChild(off); }
+    if (!on && off) { off.remove(); [].forEach.call(m.querySelectorAll('[data-ag]'), function (c) { c.style.display = ''; c.removeAttribute('data-ag'); }); }
   }
 
   // ---------- prijzen ----------
@@ -114,6 +131,7 @@
     document.documentElement.classList.toggle('va-np', !!F.hidePrices);
     document.documentElement.classList.toggle('va-lock', blocked());
     notice2();
+    agenda2();
     if (F.hidePrices) { scrub(document.head); scrub(document.body); watch(); } else restore();
     reveal();
   }
@@ -123,7 +141,7 @@
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) {
       if (!j) return;
-      F.hidePrices = !!j.hidePrices; F.lockBooking = !!j.lockBooking; F.canBook = j.canBook !== false; F.notice = j.notice || { on: true, text: NDEF };
+      F.hidePrices = !!j.hidePrices; F.lockBooking = !!j.lockBooking; F.canBook = j.canBook !== false; F.notice = j.notice || { on: true, text: NDEF }; F.hideAgenda = j.hideAgenda !== false;
       try { localStorage.setItem('va_flags', JSON.stringify(F)); } catch (e) {}
       apply();
     })

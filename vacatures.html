@@ -59,6 +59,7 @@ form.apply{display:grid;gap:16px;margin-top:24px;max-width:640px}
 .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.opts label{display:inline-flex!important;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #ffffff2e;color:#efe6d6!important;font-size:15px!important;cursor:pointer;letter-spacing:0!important}
 .opts input{position:absolute;opacity:0;pointer-events:none}.opts label:has(input:checked){border-color:#e6b866;background:#e6b866;color:#14100d!important}.opts label:has(input:focus-visible){outline:2px solid #e6b866;outline-offset:2px}
 #jlb{position:fixed;inset:0;z-index:80;background:#0b0907f2;display:grid;place-items:center;padding:18px;cursor:zoom-out}#jlb img{max-width:100%;max-height:100%;border-radius:12px}
+.urg{display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:999px;background:#e6b866;color:#14100d;font:500 11px 'Jost',sans-serif;letter-spacing:.14em;text-transform:uppercase}
 section[id]{scroll-margin-top:110px}
 section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{padding-top:180px}}.vtop h1{margin:12px 0 8px}.vtop .jobs{margin-top:18px}
 </style>
@@ -117,7 +118,7 @@ section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{paddi
  const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const list=(t,a)=>a&&a.length?'<div><h4>'+t+'</h4><ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'';
  fetch('/api/ops?a=jobs').then(r=>r.json()).then(j=>{const J=j.jobs||[];
-  $('#jobs').innerHTML=J.length?J.map(v=>'<article class="job'+(v.image?' has-ph':'')+'" id="job-'+esc(v.id)+'">'+(v.image?'<button type="button" class="ph" data-zoom="'+esc(v.image)+'" aria-label="Affiche '+esc(v.title)+' vergroten"><img src="'+esc(v.image)+'" alt="Vacature '+esc(v.title)+' bij Villa Amano" loading="lazy"></button>':'')+'<div><h3>'+esc(v.title)+'</h3><div class="chips">'+[v.kind,v.hours,v.start].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+(v.intro?'<p>'+esc(v.intro)+'</p>':'')+'<div class="cols">'+list('Wat je doet',v.tasks)+list('Wie je bent',v.profile)+list('Wat we bieden',v.offer)+'</div><a class="btn gold" href="#solliciteer" data-job="'+esc(v.id)+'">Solliciteer als '+esc(v.title.toLowerCase())+' <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></div></article>').join(''):'<p class="empty">Momenteel geen openstaande vacatures. <a href="#solliciteer" style="color:var(--gold2)">Stuur een open sollicitatie</a>.</p>';
+  $('#jobs').innerHTML=J.length?J.map(v=>'<article class="job'+(v.image?' has-ph':'')+'" id="job-'+esc(v.id)+'">'+(v.image?'<button type="button" class="ph" data-zoom="'+esc(v.image)+'" aria-label="Affiche '+esc(v.title)+' vergroten"><img src="'+esc(v.image)+'" alt="Vacature '+esc(v.title)+' bij Villa Amano" loading="lazy"></button>':'')+'<div>'+(v.urgent?'<span class="urg">Nu gezocht</span>':'')+'<h3>'+esc(v.title)+'</h3><div class="chips">'+[v.kind,v.hours,v.start].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+(v.intro?'<p>'+esc(v.intro)+'</p>':'')+'<div class="cols">'+list('Wat je doet',v.tasks)+list('Wie je bent',v.profile)+list('Wat we bieden',v.offer)+'</div><a class="btn gold" href="#solliciteer" data-job="'+esc(v.id)+'">Solliciteer als '+esc(v.title.toLowerCase())+' <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></div></article>').join(''):'<p class="empty">Momenteel geen openstaande vacatures. <a href="#solliciteer" style="color:var(--gold2)">Stuur een open sollicitatie</a>.</p>';
   J.forEach(v=>{const o=document.createElement('option');o.value=v.id;o.textContent=v.title;$('#jobSel').insertBefore(o,$('#jobSel').lastChild)});
   JOBS=J;$('#pick').innerHTML=J.map(v=>'<button type="button" data-pick="'+esc(v.id)+'" aria-pressed="false"><div class="im"'+(v.image?' style="background-image:url('+esc(v.image)+')"':'')+'>'+(v.image?'':'✦')+'</div><span>'+esc(v.title)+'</span></button>').join('')+'<button type="button" data-pick="open" aria-pressed="false"><div class="im">✉</div><span>Open sollicitatie</span></button>';
   const h=(location.hash.match(/^#job-(.+)$/)||[])[1];choose(h&&J.some(v=>v.id===h)?h:J.length===1?J[0].id:null);
@@ -179,6 +180,6 @@ section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{paddi
   <p class="fineprint">Kamer- en gebouwbeelden zijn digitale impressies: ze geven een idee, het uiteindelijke resultaat zal er anders uitzien.</p>
 </div></footer>
 <script src="/css/site.js?v=20261206" defer></script>
-<script src="/css/flags.js?v=20261217a" defer></script>
+<script src="/css/flags.js?v=20261218a" defer></script>
 </body>
 </html>

@@ -65,7 +65,7 @@ const PLANS = {
 // Website-schakelaars (Operations Center → Website): prijzen verbergen en reserveren vergrendelen.
 // Wie toch mag reserveren als het vergrendeld is: lijst in het Operations Center (config.site.allow).
 const NOTICE_DEF = 'Opening mei/juni 2027';
-const siteOf = C => ({ hidePrices: !!(C.site && C.site.hidePrices), lockBooking: !!(C.site && C.site.lockBooking), notice: { on: !(C.site && C.site.notice && C.site.notice.on === false), text: (C.site && C.site.notice && C.site.notice.text) || NOTICE_DEF }, allow: ((C.site && C.site.allow) || []).map(x => String(x).toLowerCase()) });
+const siteOf = C => ({ hidePrices: !!(C.site && C.site.hidePrices), lockBooking: !!(C.site && C.site.lockBooking), notice: { on: !(C.site && C.site.notice && C.site.notice.on === false), text: (C.site && C.site.notice && C.site.notice.text) || NOTICE_DEF }, hideAgenda: !(C.site && C.site.hideAgenda === false), allow: ((C.site && C.site.allow) || []).map(x => String(x).toLowerCase()) });
 const canBookOf = (C, g) => !siteOf(C).lockBooking || !!(g && siteOf(C).allow.includes(String(g.email || '').toLowerCase()));
 // Vacatures: cv (pdf/doc/docx) en foto (jpg/png/webp) verplicht; bestanden privé in Blob onder ops/jobs/<id>/.
 const JOB_FILES = { cv: { 'application/pdf': 'pdf', 'application/msword': 'doc', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx' }, photo: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } };
@@ -87,10 +87,14 @@ function decodeFile(f, kind) {
   if (!okMagic.test(magic)) return { error: 'Dit bestand lijkt beschadigd of heeft een verkeerd type' };
   return { buf, ext, type: f.type, name: clean(f.name, 120) || (kind + '.' + ext) };
 }
-const jobPublic = j => ({ id: j.id, title: j.title, kind: j.kind || '', hours: j.hours || '', start: j.start || '', intro: j.intro || '', tasks: j.tasks || [], profile: j.profile || [], offer: j.offer || [], image: j.image || '', questions: j.questions || [] });
+const jobPublic = j => ({ id: j.id, title: j.title, kind: j.kind || '', hours: j.hours || '', start: j.start || '', intro: j.intro || '', tasks: j.tasks || [], profile: j.profile || [], offer: j.offer || [], image: j.image || '', questions: j.questions || [], urgent: !!j.urgent });
 // Vragen per vacature: "Vraag" (vrij antwoord) of "Vraag | keuze 1; keuze 2" (keuzelijst). "(optioneel)" achteraan = niet verplicht.
 const jobQ = line => { const [q, o] = String(line).split('|'); const opts = (o || '').split(';').map(x => x.trim()).filter(Boolean); const text = q.trim(); return { text, opts, optional: /\(optioneel\)\s*$/i.test(text) }; };
-const JOB_SEED = 2;
+const JOB_SEED = 3;
+const JOB_SEED3 = { id: 'v-therapeut', title: 'Psycholoog / therapeut', kind: 'Op zelfstandige basis', hours: '', start: 'Opening mei/juni 2027', image: '',
+  intro: 'Bouw mee aan het therapie-aanbod van Villa Amano, in een rustige omgeving waar gasten tot zichzelf komen.',
+  tasks: ['Individuele sessies of groepssessies begeleiden vanuit je eigen discipline'], profile: ['Erkend psycholoog of therapeut', 'Warm, discreet en zelfstandig'], offer: [],
+  questions: ['Wat is je beroep of discipline (bv. klinisch psycholoog, psychotherapeut, relatietherapeut, coach)?', 'Heb je een erkenning of visum voor je beroep? | Ja; In aanvraag; Nee', 'Wat zijn je specialisaties en met welke doelgroepen werk je?', 'Hoeveel jaar ervaring heb je? | Meer dan 5 jaar; 2 tot 5 jaar; Minder dan 2 jaar', 'Hoe wil je samenwerken? | Op zelfstandige basis; Nog te bespreken', 'Hoeveel dagen of dagdelen per week wil je bij ons werken?', 'Vanaf wanneer ben je beschikbaar?', 'Link naar je website of LinkedIn (optioneel)'] };
 const JOB_SEEDS = [
   { id: 'v-hotelmedewerker', title: 'Hotelmedewerker', kind: 'Gastvrijheid · receptie · ontbijt', hours: '', start: 'Opening mei 2027', image: '/img/vacatures/hotelmedewerker.jpg',
     intro: 'Word het warme aanspreekpunt voor onze gasten tijdens hun verblijf.',
@@ -470,6 +474,7 @@ module.exports = async (req, res) => {
     if (a === 'events') {
       const [{ data }, { data: C }] = await Promise.all([load('agenda'), loadC('config', 3e3)]);
       const hide = siteOf(C).hidePrices;
+      if (siteOf(C).hideAgenda) return send(res, 200, { events: [] }, { 'cache-control': 's-maxage=10, stale-while-revalidate=30' }); // tot de opening geen data tonen
       const events = hide ? data.events.map(e => ({ ...e, price: /gratis|free|gratuit/i.test(String(e.price || '')) ? e.price : 'Op aanvraag' })) : data.events;
       return send(res, 200, { events }, { 'cache-control': 's-maxage=10, stale-while-revalidate=30' });
     }
@@ -483,7 +488,7 @@ module.exports = async (req, res) => {
     if (a === 'jobs') {
       let { data: J } = await loadC('jobs', 30e3);
       if ((J.seed || 0) < JOB_SEED) { // eenmalig: de vier vacatures van de affiches klaarzetten (daarna vrij aan te passen in ops)
-        await mutate('jobs', d => { d.jobs = d.jobs || []; d.apps = d.apps || []; if ((d.seed || 0) < JOB_SEED) { d.jobs = d.jobs.filter(j => j.id !== 'v-housekeeping'); /* samengevoegd met schoonmaakmedewerker */ if ((d.seed || 0) < 1) JOB_SEEDS.forEach(x => { if (!d.jobs.some(j => j.id === x.id || String(j.title).toLowerCase() === x.title.toLowerCase())) d.jobs.push({ ...x, created: Date.now(), active: true }); }); d.seed = JOB_SEED; } });
+        await mutate('jobs', d => { d.jobs = d.jobs || []; d.apps = d.apps || []; if ((d.seed || 0) < JOB_SEED) { d.jobs = d.jobs.filter(j => j.id !== 'v-housekeeping'); /* samengevoegd met schoonmaakmedewerker */ if ((d.seed || 0) < 1) JOB_SEEDS.forEach(x => { if (!d.jobs.some(j => j.id === x.id || String(j.title).toLowerCase() === x.title.toLowerCase())) d.jobs.push({ ...x, created: Date.now(), active: true }); }); if ((d.seed || 0) < 3) { if (!d.jobs.some(j => j.id === JOB_SEED3.id || /psycholo|therapeut/i.test(String(j.title)))) d.jobs.push({ ...JOB_SEED3, created: Date.now(), active: true }); const k = d.jobs.find(j => j.id === 'v-keramiekdocent'); if (k) { k.urgent = true; d.jobs = [k, ...d.jobs.filter(j => j !== k)]; } } d.seed = JOB_SEED; } });
         delete CACHE.jobs; J = (await load('jobs')).data;
       }
       return send(res, 200, { jobs: (J.jobs || []).filter(j => j.active !== false).map(jobPublic) });
@@ -1522,7 +1527,7 @@ module.exports = async (req, res) => {
         if (a === 'job-save') {
           const title = clean(b.title, 80); if (!title) { err = 'Geef de vacature een titel'; return; }
           let j = J.jobs.find(x => x.id === b.id); if (!j) { j = { id: 'v' + id(), created: Date.now() }; J.jobs.push(j); }
-          Object.assign(j, { title, kind: clean(b.kind, 60), hours: clean(b.hours, 60), start: clean(b.start, 60), intro: clean(b.intro, 1200), tasks: lines(b.tasks), profile: lines(b.profile), offer: lines(b.offer), questions: lines(b.questions), active: b.active !== false });
+          Object.assign(j, { title, kind: clean(b.kind, 60), hours: clean(b.hours, 60), start: clean(b.start, 60), intro: clean(b.intro, 1200), tasks: lines(b.tasks), profile: lines(b.profile), offer: lines(b.offer), questions: lines(b.questions), urgent: !!b.urgent, active: b.active !== false });
           msg = 'Vacature opgeslagen: ' + title;
         }
         if (a === 'job-del') { const j = J.jobs.find(x => x.id === b.id); if (!j) { err = 'Niet gevonden'; return; } J.jobs = J.jobs.filter(x => x !== j); msg = 'Vacature verwijderd: ' + j.title; }
@@ -1538,9 +1543,9 @@ module.exports = async (req, res) => {
     if (a === 'site-set') {
       if (!can(u, 'prices')) return send(res, 403, { error: 'Geen toegang' });
       let f;
-      await mutate('config', C => { C.site = siteOf(C); if (b.hidePrices !== undefined) C.site.hidePrices = !!b.hidePrices; if (b.lockBooking !== undefined) C.site.lockBooking = !!b.lockBooking; if (b.noticeOn !== undefined) C.site.notice.on = !!b.noticeOn; if (b.noticeText !== undefined) C.site.notice.text = clean(b.noticeText, 80) || NOTICE_DEF; if (Array.isArray(b.allow)) C.site.allow = b.allow.map(x => clean(x, 120).toLowerCase()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)).slice(0, 10); f = C.site; });
+      await mutate('config', C => { C.site = siteOf(C); if (b.hidePrices !== undefined) C.site.hidePrices = !!b.hidePrices; if (b.lockBooking !== undefined) C.site.lockBooking = !!b.lockBooking; if (b.noticeOn !== undefined) C.site.notice.on = !!b.noticeOn; if (b.hideAgenda !== undefined) C.site.hideAgenda = !!b.hideAgenda; if (b.noticeText !== undefined) C.site.notice.text = clean(b.noticeText, 80) || NOTICE_DEF; if (Array.isArray(b.allow)) C.site.allow = b.allow.map(x => clean(x, 120).toLowerCase()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)).slice(0, 10); f = C.site; });
       delete CACHE.config;
-      await addLog(u, `Website: prijzen ${f.hidePrices ? 'verborgen' : 'zichtbaar'} · reserveren ${f.lockBooking ? 'vergrendeld' : 'open'} · openingsmelding ${f.notice.on ? 'aan (' + f.notice.text + ')' : 'uit'}`);
+      await addLog(u, `Website: prijzen ${f.hidePrices ? 'verborgen' : 'zichtbaar'} · reserveren ${f.lockBooking ? 'vergrendeld' : 'open'} · openingsmelding ${f.notice.on ? 'aan (' + f.notice.text + ')' : 'uit'} · agenda ${f.hideAgenda ? 'verborgen' : 'zichtbaar'}`);
       return send(res, 200, { ok: true, site: f });
     }
     if (a === 'prices-save') {
