@@ -51,6 +51,9 @@ form.apply{display:grid;gap:16px;margin-top:24px;max-width:640px}
 .done h3{margin:0 0 8px;font:300 30px/1.15 'Cormorant Garamond',Georgia,serif}
 .job{display:grid;gap:22px}.job .ph{display:block;border-radius:16px;overflow:hidden;border:1px solid #e6b86633;background:#14100d;cursor:zoom-in;padding:0;width:100%;max-width:420px;justify-self:center}.job .ph img{display:block;width:100%;height:auto}
 @media(min-width:820px){.job.has-ph{grid-template-columns:minmax(0,340px) 1fr;align-items:start}.job .ph{max-width:none}.job.has-ph .cols{grid-template-columns:1fr}}
+.job .panel{grid-column:1/-1;border-top:1px solid #e6b86633;padding-top:22px;animation:pin .25s ease}.job .panel[hidden]{display:none}@keyframes pin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.job .panel{animation:none}}
+.job .panel form.apply{margin-top:0}.phead{display:flex;align-items:center;justify-content:space-between;gap:12px}.phead h3{margin:0;font-size:26px}.px{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff2e;display:grid;place-items:center;font-size:24px;line-height:1;color:#efe6d6}.px:focus-visible{outline:2px solid #e6b866;outline-offset:2px}.pnote{margin:-6px 0 0;font-size:14px;color:#a99b88}
+.job .tog{cursor:pointer;font:inherit}.job.open{border-color:#e6b86688}
 .pick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}@media(min-width:640px){.pick{grid-template-columns:repeat(3,1fr)}}
 .pick button{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;border:1px solid #ffffff2e;background:#ffffff0a;overflow:hidden;display:flex;flex-direction:column;color:#efe6d6;font:400 14.5px/1.3 'Jost',system-ui,sans-serif}
 .pick button span{padding:10px 12px 12px;overflow-wrap:anywhere}.pick button .im{aspect-ratio:4/5;background:#2a211b center top/cover no-repeat;display:grid;place-items:center;font-size:26px}
@@ -60,7 +63,7 @@ form.apply{display:grid;gap:16px;margin-top:24px;max-width:640px}
 .opts input{position:absolute;opacity:0;pointer-events:none}.opts label:has(input:checked){border-color:#e6b866;background:#e6b866;color:#14100d!important}.opts label:has(input:focus-visible){outline:2px solid #e6b866;outline-offset:2px}
 #jlb{position:fixed;inset:0;z-index:80;background:#0b0907f2;display:grid;place-items:center;padding:18px;cursor:zoom-out}#jlb img{max-width:100%;max-height:100%;border-radius:12px}
 .urg{display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:999px;background:#e6b866;color:#14100d;font:500 11px 'Jost',sans-serif;letter-spacing:.14em;text-transform:uppercase}
-section[id]{scroll-margin-top:110px}
+section[id],.job,.job .panel{scroll-margin-top:150px}@media(min-width:1001px){.job,.job .panel{scroll-margin-top:200px}}
 section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{padding-top:180px}}.vtop h1{margin:12px 0 8px}.vtop .jobs{margin-top:18px}
 </style>
   <script src="/site-content.js"></script><script src="https://solyn22.lovable.app/api/public/beheer?a=content&site=villa-amano" defer></script><script src="/site-edit.js" defer></script>
@@ -92,18 +95,18 @@ section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{paddi
   <div class="jobs" id="jobs"><p class="empty">Vacatures laden…</p></div>
 </div></section>
 
-<section class="s alt" id="solliciteer"><div class="wrap n">
-  <span class="caps">Solliciteren</span><h2>Solliciteer online</h2>
-  <p>Kies je functie, beantwoord de korte vragen en voeg je cv en een recente foto van jezelf toe. Velden met <span class="req">*</span> zijn verplicht.</p>
+<div id="formHome" hidden>
   <form class="apply" id="apply" novalidate>
-    <div><label for="jobSel">Voor welke functie solliciteer je? <span class="req">*</span></label><div class="pick" id="pick"></div><select name="jobId" id="jobSel" required hidden><option value="open">Open sollicitatie</option></select></div>
+    <div class="phead"><h3 id="fTitle">Solliciteer</h3><button type="button" class="px" data-close aria-label="Formulier sluiten">×</button></div>
+    <p class="pnote">Velden met <span class="req">*</span> zijn verplicht.</p>
+    <input type="hidden" name="jobId" id="jobSel">
     <div id="jobQ"></div>
     <div class="two">
       <label>Naam <span class="req">*</span><input type="text" name="name" autocomplete="name" required></label>
       <label>E-mailadres <span class="req">*</span><input type="email" name="email" autocomplete="email" required></label>
     </div>
     <label>Telefoon<input type="tel" name="phone" autocomplete="tel"></label>
-    <label>Waarom wil je bij Villa Amano werken?<textarea name="motivation" maxlength="3000"></textarea></label>
+    <label><span id="motL">Waarom wil je bij Villa Amano werken?</span><textarea name="motivation" maxlength="3000"></textarea></label>
     <label class="drop" id="cvDrop"><span class="pv">📄</span><span><b>Cv toevoegen <span class="req">*</span></b><small id="cvInfo">Pdf of Word, max. 2,5 MB</small></span><input type="file" id="cv" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
     <label class="drop" id="phDrop"><span class="pv" id="phPv">📷</span><span><b>Foto van jezelf <span class="req">*</span></b><small id="phInfo">Jpg, png of webp</small></span><input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label>
     <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -111,28 +114,35 @@ section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{paddi
     <p class="msg" id="msg" role="status"></p>
     <button class="btn gold" type="submit" id="send">Verstuur sollicitatie <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
   </form>
-</div></section>
+</div>
 </main>
 <script>
 (function(){
  const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const list=(t,a)=>a&&a.length?'<div><h4>'+t+'</h4><ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'';
- fetch('/api/ops?a=jobs').then(r=>r.json()).then(j=>{const J=j.jobs||[];
-  $('#jobs').innerHTML=J.length?J.map(v=>'<article class="job'+(v.image?' has-ph':'')+'" id="job-'+esc(v.id)+'">'+(v.image?'<button type="button" class="ph" data-zoom="'+esc(v.image)+'" aria-label="Affiche '+esc(v.title)+' vergroten"><img src="'+esc(v.image)+'" alt="Vacature '+esc(v.title)+' bij Villa Amano" loading="lazy"></button>':'')+'<div>'+(v.urgent?'<span class="urg">Nu gezocht</span>':'')+'<h3>'+esc(v.title)+'</h3><div class="chips">'+[v.kind,v.hours,v.start].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+(v.intro?'<p>'+esc(v.intro)+'</p>':'')+'<div class="cols">'+list('Wat je doet',v.tasks)+list('Wie je bent',v.profile)+list('Wat we bieden',v.offer)+'</div><a class="btn gold" href="#solliciteer" data-job="'+esc(v.id)+'">Solliciteer als '+esc(v.title.toLowerCase())+' <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></a></div></article>').join(''):'<p class="empty">Momenteel geen openstaande vacatures. <a href="#solliciteer" style="color:var(--gold2)">Stuur een open sollicitatie</a>.</p>';
-  J.forEach(v=>{const o=document.createElement('option');o.value=v.id;o.textContent=v.title;$('#jobSel').insertBefore(o,$('#jobSel').lastChild)});
-  JOBS=J;$('#pick').innerHTML=J.map(v=>'<button type="button" data-pick="'+esc(v.id)+'" aria-pressed="false"><div class="im"'+(v.image?' style="background-image:url('+esc(v.image)+')"':'')+'>'+(v.image?'':'✦')+'</div><span>'+esc(v.title)+'</span></button>').join('')+'<button type="button" data-pick="open" aria-pressed="false"><div class="im">✉</div><span>Open sollicitatie</span></button>';
-  const h=(location.hash.match(/^#job-(.+)$/)||[])[1];choose(h&&J.some(v=>v.id===h)?h:J.length===1?J[0].id:null);
- }).catch(()=>{$('#jobs').innerHTML='<p class="empty">Vacatures laden lukt nu niet. Een open sollicitatie kan altijd.</p>'});
- let JOBS=[];
+ const OPEN={id:'open',title:'Open sollicitatie',image:'/img/vacatures/open.jpg',intro:'Wil jij mee bouwen aan een bijzondere plek waar rust, creativiteit en gastvrijheid samenkomen? Ook als jouw functie er niet tussen staat, leren we je graag kennen.',tell:['Wie je bent en waar je goed in bent','Wat je graag bij Villa Amano wilt doen','Wanneer je beschikbaar bent']};
+ const btnTxt=v=>v.id==='open'?'Stuur een open sollicitatie':'Solliciteer als '+esc(v.title.toLowerCase());
+ const card=v=>'<article class="job'+(v.image?' has-ph':'')+'" id="job-'+esc(v.id)+'">'+(v.image?'<button type="button" class="ph" data-zoom="'+esc(v.image)+'" aria-label="Affiche '+esc(v.title)+' vergroten"><img src="'+esc(v.image)+'" alt="'+(v.id==='open'?'Open sollicitatie':'Vacature '+esc(v.title))+' bij Villa Amano" loading="lazy"></button>':'')+'<div>'+(v.urgent?'<span class="urg">Nu gezocht</span>':'')+'<h3>'+esc(v.title)+'</h3><div class="chips">'+[v.kind,v.hours,v.start].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+(v.intro?'<p>'+esc(v.intro)+'</p>':'')+'<div class="cols">'+list('Wat je doet',v.tasks)+list('Wie je bent',v.profile)+list('Wat we bieden',v.offer)+list('Vertel ons',v.tell)+'</div><button type="button" class="btn gold tog" data-job="'+esc(v.id)+'" aria-expanded="false" aria-controls="panel-'+esc(v.id)+'"><span>'+btnTxt(v)+'</span> <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button></div><div class="panel" id="panel-'+esc(v.id)+'" hidden></div></article>';
+ let JOBS=[],CUR=null;
+ const draw=(J,note)=>{JOBS=J.concat([OPEN]);$('#jobs').innerHTML=(note?'<p class="empty">'+note+'</p>':'')+JOBS.map(card).join('');
+  const h=(location.hash.match(/^#job-(.+)$/)||[])[1];if(h&&JOBS.some(v=>v.id===h))toggle(h,true);else if(location.hash==='#solliciteer')toggle('open',true)};
+ fetch('/api/ops?a=jobs').then(r=>r.json()).then(j=>{const J=j.jobs||[];draw(J,J.length?'':'Momenteel geen openstaande vacatures. Een open sollicitatie kan altijd.')})
+  .catch(()=>draw([],'Vacatures laden lukt nu niet. Een open sollicitatie kan altijd.'));
  const parseQ=l=>{const p=String(l).split('|'),t=p[0].trim(),opt=/\(optioneel\)\s*$/i.test(t);return{text:t.replace(/\s*\(optioneel\)\s*$/i,''),opts:(p[1]||'').split(';').map(x=>x.trim()).filter(Boolean),optional:opt}};
- function choose(id){const sel=$('#jobSel');sel.value=id||'';if(id&&sel.value!==id)sel.value='';const cur=sel.value;
-  document.querySelectorAll('#pick [data-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===cur?'true':'false'));
-  const job=JOBS.find(v=>v.id===cur),Q=(job&&job.questions||[]).map(parseQ);
+ function choose(id){const job=JOBS.find(v=>v.id===id),Q=(job&&job.questions||[]).map(parseQ);$('#jobSel').value=job?id:'';
+  $('#fTitle').textContent=id==='open'?'Open sollicitatie':'Solliciteer als '+(job?job.title.toLowerCase():'');
+  $('#motL').textContent=id==='open'?'Vertel ons wie je bent, wat je graag wilt doen en wanneer je beschikbaar bent':'Waarom wil je bij Villa Amano werken?';$('#msg').textContent='';
   $('#jobQ').innerHTML=Q.length?'<p class="qh">Vragen voor '+esc(job.title)+'</p>'+Q.map((q,i)=>{const r=q.optional?'':' <span class="req">*</span>';
    return q.opts.length?'<div class="q" data-q="'+i+'" role="group" aria-label="'+esc(q.text)+'"><label>'+esc(q.text)+r+'</label><div class="opts">'+q.opts.map(o=>'<label><input type="radio" name="q'+i+'" value="'+esc(o)+'">'+esc(o)+'</label>').join('')+'</div></div>'
     :'<label class="q" data-q="'+i+'">'+esc(q.text)+r+'<input type="text" name="q'+i+'" maxlength="600"></label>'}).join(''):'';}
- document.addEventListener('click',e=>{const b=e.target.closest('[data-job]');if(b)choose(b.dataset.job);
-  const p=e.target.closest('[data-pick]');if(p)choose(p.dataset.pick);
+ function shut(){if(!CUR)return;const a=$('#job-'+CSS.escape(CUR)),f=$('#apply');if(f&&a&&a.contains(f))$('#formHome').appendChild(f);
+  if(a){a.classList.remove('open');const p=a.querySelector('.panel');p.hidden=true;const b=a.querySelector('.tog');b.setAttribute('aria-expanded','false');b.querySelector('span').innerHTML=btnTxt(JOBS.find(v=>v.id===CUR))}CUR=null}
+ function toggle(id,jump){if(CUR===id&&!jump){const a=$('#job-'+CSS.escape(id));shut();a.querySelector('.tog').focus();return}
+  if(CUR===id)return;shut();const a=$('#job-'+CSS.escape(id));if(!a)return;const p=a.querySelector('.panel'),b=a.querySelector('.tog');
+  p.innerHTML='';p.appendChild($('#apply'));choose(id);p.hidden=false;a.classList.add('open');b.setAttribute('aria-expanded','true');b.querySelector('span').textContent='Formulier sluiten';CUR=id;
+  setTimeout(()=>(jump?a:p).scrollIntoView({block:'start',behavior:'smooth'}),60)}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-job]');if(b)toggle(b.dataset.job);
+  if(e.target.closest('[data-close]')&&CUR){const a=$('#job-'+CSS.escape(CUR));shut();a.scrollIntoView({block:'nearest',behavior:'smooth'});a.querySelector('.tog').focus()}
   const z=e.target.closest('[data-zoom]');if(z){const d=document.createElement('div');d.id='jlb';d.innerHTML='<img src="'+z.dataset.zoom+'" alt="">';d.onclick=()=>d.remove();document.body.appendChild(d)}
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=$('#jlb');if(d)d.remove()}});
@@ -163,7 +173,8 @@ section.s.vtop{padding:130px 0 40px}@media(min-width:900px){section.s.vtop{paddi
   m.classList.remove('bad');m.textContent='Bezig met versturen…';b.disabled=true;
   try{const r=await fetch('/api/ops?a=job-apply',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jobId:v('jobId'),name:v('name'),email:v('email'),phone:v('phone'),motivation:v('motivation'),answers,website:v('website'),consent:true,cv:CV,photo:PH})});
    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||(r.status===413?'Je bestanden zijn samen te groot. Kies een kleiner cv.':'Versturen lukt nu niet'));
-   f.outerHTML='<div class="done"><h3>Bedankt, we hebben je sollicitatie</h3><p>Je krijgt zo een bevestiging per e-mail. We laten je zo snel mogelijk iets weten.</p></div>'}
+   const pn=f.parentNode,id=CUR;$('#formHome').appendChild(f);pn.innerHTML='<div class="done"><h3>Bedankt, we hebben je sollicitatie</h3><p>Je krijgt zo een bevestiging per e-mail. We laten je zo snel mogelijk iets weten.</p></div>';
+   const a=$('#job-'+CSS.escape(id));a.querySelector('.tog').hidden=true;a.classList.remove('open');CUR=null;f.elements.motivation.value='';m.textContent='';b.disabled=false}
   catch(err){m.classList.add('bad');m.textContent=err.message;b.disabled=false}});
 })();
 </script>
