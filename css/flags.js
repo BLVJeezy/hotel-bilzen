@@ -38,14 +38,15 @@
       var st = document.createElement('style'); st.id = 'vaOpenCss';
       st.textContent = '#vaBar{position:fixed;inset:0 0 auto;z-index:25;background:#e6b866;color:#14100d;text-align:center;padding:calc(7px + env(safe-area-inset-top)) 16px 8px;font:400 13px/1.35 Jost,system-ui,sans-serif;box-shadow:0 6px 24px #0006}#vaBar b{font:500 19px/1.2 "Cormorant Garamond",Georgia,serif;letter-spacing:.02em;margin-right:12px;white-space:nowrap}#vaBar span{opacity:.86}' +
         'html.va-n body{padding-top:var(--vaN,44px)}html.va-n header{top:var(--vaN,44px)}html.va-n .hero .hero-in{padding-top:190px}html.va-n .hero{min-height:calc(100vh - var(--vaN,44px));min-height:calc(100svh - var(--vaN,44px))}' +
-        '#vaOpen{margin:0 0 22px}#vaOpen b{display:inline-block;font:400 clamp(24px,3vw,38px)/1.1 "Cormorant Garamond",Georgia,serif;color:#14100d;background:#e6b866;padding:.28em .7em .34em;border-radius:999px;box-shadow:0 10px 40px #0007}#vaOpen.bar{margin:0;padding:calc(104px + env(safe-area-inset-top)) 22px 6px;text-align:center}' +
-        '@media(max-width:700px){#vaBar b{display:block;margin:0 0 1px;font-size:18px}#vaBar{font-size:11.5px}#vaOpen{margin-bottom:16px}html.va-n .hero .hero-in{padding-top:150px}}';
+        '#vaOpen{margin:0 0 22px}#vaOpen{max-width:100%}#vaOpen b{display:inline-block;white-space:nowrap;font:400 clamp(24px,3vw,38px)/1.1 "Cormorant Garamond",Georgia,serif;color:#14100d;background:#e6b866;padding:.28em .7em .34em;border-radius:999px;box-shadow:0 10px 40px #0007}#vaOpen.bar{margin:0;padding:calc(104px + env(safe-area-inset-top)) 22px 6px;text-align:center}' +
+        '#vaBar .s{display:none}@media(max-width:1000px){#vaBar b,#vaBar .l{display:none}#vaBar .s{display:inline}#vaBar{white-space:nowrap}}@media(max-width:700px){#vaBar{font-size:12.5px}#vaOpen{margin-bottom:16px}html.va-n .hero .hero-in{padding-top:150px}}';
       document.head.appendChild(st);
     }
     // 1) vaste balk bovenaan, op elke pagina en bij het scrollen
     var bar = document.createElement('div'); bar.id = 'vaBar'; bar.setAttribute('role', 'note');
-    var bb = document.createElement('b'); bb.textContent = txt; var sp = document.createElement('span'); sp.textContent = NT.imp;
-    bar.appendChild(bb); bar.appendChild(sp); document.body.appendChild(bar);
+    var bb = document.createElement('b'); bb.textContent = txt; var sp = document.createElement('span'); sp.className = 'l'; sp.textContent = NT.imp;
+    var ss = document.createElement('span'); ss.className = 's'; ss.textContent = String(NT.imp).split(':')[0].trim() + '.';
+    bar.appendChild(bb); bar.appendChild(sp); bar.appendChild(ss); document.body.appendChild(bar);
     root.classList.add('va-n');
     var fit = function () { root.style.setProperty('--vaN', bar.offsetHeight + 'px'); };
     fit(); if (!notice2.on) { notice2.on = 1; window.addEventListener('resize', function () { var b2 = document.getElementById('vaBar'); if (b2) root.style.setProperty('--vaN', b2.offsetHeight + 'px'); }); }
@@ -53,6 +54,8 @@
     // 2) groot in het eerste beeld van de pagina
     var el = document.createElement('div'); el.id = 'vaOpen';
     var b = document.createElement('b'); b.textContent = txt; el.appendChild(b);
+    var fitPill = function () { b.style.fontSize = ''; var w = el.clientWidth, n = 0; if (!w) return; var fs = parseFloat(getComputedStyle(b).fontSize); while (b.offsetWidth > w && fs > 15 && n++ < 40) { fs -= 1; b.style.fontSize = fs + 'px'; } };
+    setTimeout(fitPill, 0); setTimeout(fitPill, 700); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPill); window.addEventListener('resize', fitPill);
     var host = document.querySelector('.hero .hero-in') || document.querySelector('.phero .wrap');
     if (host) { var before = host.querySelector('h1'); var cap = host.querySelector('.caps'); if (cap && cap.parentNode === host) before = cap; host.insertBefore(el, before && before.parentNode === host ? before : host.firstChild); }
     else { var h1 = document.querySelector('main h1'); if (h1) { h1.parentNode.insertBefore(el, h1); return; } var m = document.querySelector('main'); if (!m) return; el.className = 'bar'; m.insertBefore(el, m.firstChild); }
