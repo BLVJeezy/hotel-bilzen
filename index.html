@@ -1116,7 +1116,7 @@ const AMB=(()=>{let ctx,master,cur=null,curId=null,on=false;const subs=new Set()
   const tm=setInterval(()=>{if(Math.random()<.8)ring()},d.be);setTimeout(ring,600);
   return{stop(){const t=ctx.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+1.6);clearInterval(tm);setTimeout(()=>{ns.forEach(x=>{try{x.stop()}catch(e){}});g.disconnect()},1800)}}}
  function emit(){subs.forEach(f=>f(on,curId))}
- let au=null;const song=()=>{if(!au){au=new Audio('/vid/villa-amano-sfeer.mp3');au.loop=true;au.preload='auto';au.volume=.7;au.addEventListener('play',()=>{on=true;emit()});au.addEventListener('pause',()=>{on=false;emit()})}return au};
+ let au=null;const song=()=>{if(!au){au=new Audio('/vid/villa-amano-muziek.mp3');au.loop=true;au.preload='auto';au.volume=.4;au.addEventListener('play',()=>{on=true;emit()});au.addEventListener('pause',()=>{on=false;emit()})}return au};
  function play(id){curId=id||curId||'rose';song().play().catch(()=>{});on=true;emit()}
  function stop(){au&&au.pause();on=false;emit()}
  return{P,play,stop,switchTo(){},toggle(id){on?stop():play(id)},get on(){return on},get id(){return curId},sub(f){subs.add(f)}};
