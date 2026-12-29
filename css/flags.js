@@ -15,7 +15,7 @@
   L = L || { ask: 'op aanvraag', t: 'Online reserveren kan nu even niet', p: 'We nemen momenteel geen online reservaties aan. Mail ons, we helpen je graag persoonlijk.', b: 'Mail ons', c: 'Sluiten' };
   var MAIL = 'info@villa-amano.be';
   var NDEF = 'Opening mei/juni 2027';
-  var F = { hidePrices: false, lockBooking: false, canBook: true, notice: { on: true, text: NDEF } };
+  var F = { hidePrices: true, lockBooking: false, canBook: true, notice: { on: true, text: NDEF } };
   try { var c = JSON.parse(localStorage.getItem('va_flags') || 'null'); if (c) F = c; } catch (e) {}
   if (!F.notice) F.notice = { on: true, text: NDEF };
   if (F.hideAgenda === undefined) F.hideAgenda = true;
